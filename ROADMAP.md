@@ -1,5 +1,40 @@
 # symphonize — Roadmap
 
+## Batch isolation hardening §road:batch-isolation
+
+### Confirm isolation from git before any git command §road:isolation-check
+
+In `plugins/conduct/protocols/batch-agent.md`, replace the
+`--show-toplevel` prerequisite with the git-state check, the stop on
+failure, and the ban on destructive commands before isolation is
+confirmed. Reported in #192. §spec:batch-isolation
+
+### Refuse a second loop in the same clone §road:one-loop-per-clone
+
+`/conduct:next` (`plugins/conduct/skills/next/SKILL.md`) detects another
+loop running in the same clone and refuses to start. Depends on
+§road:isolation-check. Reported in #192. §spec:batch-isolation
+
+### Give every dispatched worktree a readable name §road:readable-worktrees
+
+Dispatch in `plugins/conduct/skills/next/SKILL.md` and delivery in
+`plugins/conduct/protocols/batch-agent.md` leave no `agent-<hash>`
+worktree behind the delivered PR. Reported in #188. §spec:batch-isolation
+
+### Check a delivered PR out for testing §road:review-checkout
+
+`/conduct:review` (`plugins/conduct/skills/review/SKILL.md`) checks the
+PR out into a readable worktree and prints its path. Depends on
+§road:readable-worktrees. Reported in #187. §spec:batch-isolation
+
+**Verify:** In a clone with an uncommitted change on the trunk, run
+`/conduct:next`; confirm the change survives, the local trunk ref is
+unmoved, and `git worktree list` shows only readable names. Start a second
+`/conduct:next` in the same clone while the first runs; confirm it refuses.
+Force a batch into the main checkout; confirm it stops before any git
+command. Run `/conduct:review <PR>`; confirm it prints a readable worktree
+path holding the PR's head. Governance-lint passes.
+
 ## Batch delivery branch-type inference §road:batch-branch-type
 
 ### Infer delivered branch and PR title type from batch commits §road:batch-delivery-type-inference
@@ -33,12 +68,19 @@ release-please PR, or manual CHANGELOG/tag reminder) in
 `plugins/conduct/skills/clean/SKILL.md`, mirroring the re-run detection signals
 `/notation:init` already reads. §spec:release-automation-options
 
+### Skip the [Unreleased] check when a tool writes the changelog §road:clean-unreleased-tool-owned
+
+`/conduct:clean` (`plugins/conduct/skills/clean/SKILL.md`) checks
+`[Unreleased]` only in a manual-release repo, and no batch edits a
+tool-managed CHANGELOG.md. Reported in #184. §spec:release-automation-options
+
 **Verify:** Run `/conduct:clean` in a flywheel-scaffolded repo with
 unreleased commits — confirm it reports the commits are eligible for a
 managed-branch release. In a release-please repo — confirm it reports the
 next release PR picks up the commits. In a manual repo — confirm it checks
-CHANGELOG.md `[Unreleased]` and reminds to tag. The check reads repo state
-and does not invoke the release tool. Governance-lint passes.
+CHANGELOG.md `[Unreleased]` and reminds to tag. In the flywheel and
+release-please repos, confirm no `[Unreleased]` check runs. The check reads
+repo state and does not invoke the release tool. Governance-lint passes.
 
 
 ## README freshness in the execution loop §road:readme-freshness
