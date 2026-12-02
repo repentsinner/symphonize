@@ -29,6 +29,38 @@ Resolve the governance root before selecting work:
 
 Ensure local state is current before selecting work.
 
+0. **Take the clone's loop lock.** All worktrees of a clone share one
+   object store and one branch namespace, so two loops in one clone
+   remove each other's worktrees and amend each other's commits
+   (§spec:batch-isolation). Take the lock before any other step, because
+   steps 2 and 3 delete branches and worktrees:
+
+   ```sh
+   lock="$(git rev-parse --path-format=absolute --git-common-dir)/symphonize-next.lock"
+   if ( set -C; printf 'started: %s\ntarget: %s\n' "$(date -u +%FT%TZ)" "<target or next>" > "$lock" ) 2>/dev/null
+   then echo "lock taken"
+   else cat "$lock"
+   fi
+   ```
+
+   `set -C` makes the write fail when the file exists, so two runs
+   cannot both take it. The file sits in the shared git directory, where
+   every worktree sees it and git never tracks it.
+
+   If the lock is held, another loop may be running. It is **stale**
+   when it names a `worktree:` that `git worktree list` no longer shows:
+   report that, replace the lock with your own, and continue. Otherwise
+   refuse to start. Report the holder's start time and target, and that
+   parallel loops need separate clones (`git clone` the repository
+   again). If `unattended`, also output
+   `<promise>BLOCKED ON REVIEW</promise>`. When the lock names no
+   worktree, ask the user whether that run is still going, and replace
+   the lock only on their answer; unattended, refuse.
+
+   **Every exit from `/next` removes the lock** (`rm -f "$lock"`): a
+   delivered PR, a report that stops the run (red trunk, blocked on
+   review, nothing left), and a failure alike. Remove only a lock this
+   run wrote.
 1. `git fetch --prune origin` — get latest refs, remove stale
    remote-tracking branches.
 2. Delete local branches whose upstream is gone (tracking pruned
@@ -236,6 +268,10 @@ Spawn a single Agent with `isolation: "worktree"` and pass it:
   files you are already modifying, clean them up — leave the code better
   than you found it."
 
+Pass the lock path `$lock` too. The batch agent records its worktree in
+the lock once it confirms isolation, which is what lets a later run tell
+a live lock from a stale one.
+
 Wait for the agent to complete. It returns a pushed branch name and a
 status report, not a PR.
 
@@ -248,8 +284,9 @@ exists. A batch that ends without a PR URL is a failure, not a partial
 success. §spec:batch-agent-leaf §spec:batch-delivery
 
 Run every step below in an **isolated worktree** on the returned branch,
-never in the user's main checkout — gates may mutate files, and
-worktree-only execution lets parallel `/next` invocations coexist.
+never in the user's main checkout, because gates may mutate files. When
+you create that worktree, rewrite the lock's `worktree:` line with its
+path.
 
 1. **Locate the work.** Take the branch name from the agent's report and
    check it out in a fresh worktree:
@@ -322,6 +359,7 @@ Once the PR exists:
   `§spec:` slug)
 - Create the file if it doesn't exist.
 
-Relay the result (PR URL, errors, or status) to the user. If the batch
+Remove the lock (step 1.0). Relay the result (PR URL, errors, or status)
+to the user. If the batch
 agent stalled before pushing and the orchestrator recovered from its
 worktree, note that.

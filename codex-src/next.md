@@ -12,12 +12,17 @@ report the error and keep the worktree for recovery.
    Read root governance files too when the governance root is a package.
 3. Resolve the integration trunk from `refs/remotes/origin/HEAD`. If it is
    absent, use `gh repo view --json defaultBranchRef`.
-4. Fetch origin. Check the current branch and working tree. Preserve user
+4. Run one loop per clone. Before any cleanup, create
+   `symphonize-next.lock` in `git rev-parse --git-common-dir` without
+   overwriting it. If it exists and the worktree it names is still in
+   `git worktree list`, or it names none, stop and report that parallel
+   loops need separate clones. Remove the lock on every exit.
+5. Fetch origin. Check the current branch and working tree. Preserve user
    changes. Do not run this workflow in an unclean checkout unless a linked
    worktree can isolate all work.
-5. Inspect `git worktree list` and remove only worktrees known to be complete.
+6. Inspect `git worktree list` and remove only worktrees known to be complete.
    Do not assume Codex uses a fixed worktree directory or branch name.
-6. Compare local work with remote and existing PRs before selecting a
+7. Compare local work with remote and existing PRs before selecting a
    workstream. Do not redo a completed or in-progress workstream.
 
 ## 2. Select work
