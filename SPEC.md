@@ -18,7 +18,8 @@ grouped here by plugin:
 - `/compose:roadmap` — break spec into workstreams, produces ROADMAP.md
 - `/compose:triage` — classify issues into governance entries
 - `/compose:review` — correctness-and-taste review of a PR
-- `/conduct:next` — executes workstreams
+- `/conduct:next` — executes workstreams, or lands one spec section
+  directly (§spec:direct-spec-delivery)
 - `/conduct:orchestrate` — unattended multi-batch execution
 - `/conduct:review` — integration review (conflicts, checkout, testing)
 - `/conduct:clean` — post-merge cleanup
@@ -1349,6 +1350,64 @@ Tradeoffs accepted:
   to the checker's baseline.
 - A checker that does not flag stale baseline entries relies on the
   batch to remove them, so its baseline can lag behind the code.
+
+## Direct spec delivery §spec:direct-spec-delivery
+*Status: complete*
+
+A spec section small enough to land as one PR goes from SPEC.md to a
+PR without a ROADMAP.md entry: `/conduct:next §spec:<slug>` dispatches
+one batch whose work is that section. ROADMAP.md remains the path for
+work that spans several PRs, needs ordering across sections, comes
+from triage with no spec section, or runs in an unattended
+`/conduct:orchestrate` loop. §req:quality-attributes (proportionality)
+
+Observable behavior:
+
+- `/conduct:next §spec:<slug>` reads the section from the trunk's
+  SPEC.md and dispatches a batch with it as the target. It refuses a
+  slug with no heading and a section already `complete`.
+- The batch takes the section's observable behavior as its acceptance
+  criteria, sets the section's status line to `complete` in the same
+  branch, and runs the same gates as any batch (§spec:simplify-gate,
+  §spec:pre-pr-review-gates, §spec:red-trunk-stops-the-line).
+- The PR body cites the slug and lists the observable behavior as a
+  checklist.
+- When the batch finds the section does not fit one PR, it changes
+  nothing and reports that the section needs `/compose:roadmap`.
+- `/compose:plan` names the delivery path for each section it writes:
+  `/conduct:next §spec:<slug>` for a section that fits one PR,
+  `/compose:roadmap` otherwise.
+
+*Why*: for a section that lands as one PR, a roadmap entry repeats the
+spec. Its workstream is the section, and its `**Verify:**` block
+restates the section's observable behavior, which was already written
+before implementation (§req:success-criteria). The extra command and
+the extra file to keep current cost more than they protect. The PR
+still traces to a spec section, so auditability holds
+(§req:quality-attributes).
+
+*Why* the planner chooses and the batch checks: whether a section fits
+one PR is a judgement, not a count, so `/compose:plan` makes the call
+where the design context is, and the batch agent's refusal catches a
+misjudged section before any code changes. This mirrors the
+backpressure `/compose:plan` applies toward `/compose:discover`.
+
+Rejected alternatives:
+
+- **Always go through ROADMAP.md.** Rejected: for single-PR work it is
+  ceremony that repeats the spec.
+- **A size threshold (files, lines, workstream count).** Rejected: no
+  count predicts reviewability, and a threshold invites splitting a
+  coherent change to fit under it.
+- **Drop ROADMAP.md.** Rejected: multi-PR ordering, triage routing,
+  and unattended loops still need a durable queue.
+
+Tradeoffs accepted:
+
+- A section the planner misjudges costs one refused dispatch before
+  it goes through `/compose:roadmap`.
+- `/conduct:orchestrate` loops only over ROADMAP.md, so directly
+  delivered sections run one `/conduct:next` at a time.
 
 ## Batch agent is a fan-out leaf §spec:batch-agent-leaf
 *Status: complete*

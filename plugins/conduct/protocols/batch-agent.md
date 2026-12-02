@@ -38,6 +38,17 @@ unchecked.
 2. Identify the target workstream(s). If a specific workstream was
    passed, scope to that. Otherwise, identify unblocked workstreams
    and skip anything marked blocked.
+   **Spec target.** When the target is a `§spec:` slug, the batch
+   lands that SPEC.md section directly (§spec:direct-spec-delivery).
+   The section's observable behavior is the work and its acceptance
+   criteria; there is no ROADMAP.md workstream to remove. First
+   confirm the section fits one batch: one PR a reviewer can read in
+   one sitting, with no unfinished spec section it depends on. If it
+   does not fit, make no changes, push nothing, and report "needs
+   /compose:roadmap" with the reason. Otherwise plan it in
+   dependency order like any batch, and set its status line to
+   `complete` in the same branch.
+
    **Repair batch.** When the target is "restore a green trunk", the
    batch's only work is making the trunk's CI pass
    (§spec:red-trunk-stops-the-line). Read the failing run's output
@@ -149,9 +160,11 @@ When all workstreams are implemented:
    `§spec:architecture`'s list of gaps; fix it here only in files the
    batch already touches.
 3. Review lints and static analysis — tighten where appropriate.
-4. **Verify vertical integration.** For each ROADMAP section in
-   the batch, check for `**Verify:**` criteria written by
-   `/roadmap`. If present, execute or validate each criterion
+4. **Verify vertical integration.** For a spec target, check each
+   item of the section's observable behavior against the running
+   system; these are its pre-defined acceptance tests. For each
+   ROADMAP section in the batch, check for `**Verify:**` criteria
+   written by `/roadmap`. If present, execute or validate each criterion
    — these are the pre-defined acceptance tests for the vertical
    slice. If absent, confirm that new code is reachable from the
    product's visible surface identified in Phase 1 by describing
