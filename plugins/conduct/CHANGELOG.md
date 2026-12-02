@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.22](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.21...conduct--v0.2.22) (2026-12-02)
+
+
+### Features
+
+* **conduct:** deliver each ROADMAP section as one PR ([5abb6da](https://github.com/repentsinner/symphonize/commit/5abb6da5552dce68cda9d2c6b0f041f0528b9f42))
+* **conduct:** keep the section PR body current ([86f1725](https://github.com/repentsinner/symphonize/commit/86f17255f2915584bc22061bbf9178ac8abe03a9))
+* **conduct:** land each batch on its section's branch ([4d1461c](https://github.com/repentsinner/symphonize/commit/4d1461c97210638c780bca9f695a2dee91cab5f7))
+* **conduct:** mark the section PR ready when its criteria pass ([14284da](https://github.com/repentsinner/symphonize/commit/14284da9d1de390fb90624838ec7cb62a5f3c6f8))
+
+
+### Bug Fixes
+
+* **conduct:** keep section-branch cleanup and merges safe ([03c5334](https://github.com/repentsinner/symphonize/commit/03c5334cace8435ac0912396360fc993d9d3418f))
+* **conduct:** name every dispatched worktree after its branch ([e71dcf0](https://github.com/repentsinner/symphonize/commit/e71dcf0129671b892e3cb6c61dc0c9a38f23c2b4))
+* **conduct:** name every dispatched worktree after its branch ([3593b57](https://github.com/repentsinner/symphonize/commit/3593b572fc702a530d2c2a552014c38caacec1ba)), closes [#188](https://github.com/repentsinner/symphonize/issues/188)
+* **conduct:** refuse a second /next loop in the same clone ([e4a03f8](https://github.com/repentsinner/symphonize/commit/e4a03f87f8bf18e5bccc523cabead3301e1b1f62))
+* **conduct:** refuse a second /next loop in the same clone ([f47d7e1](https://github.com/repentsinner/symphonize/commit/f47d7e1f954e14e412b0024f8032000ae79146ba)), closes [#192](https://github.com/repentsinner/symphonize/issues/192)
+
 ## [0.2.21](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.20...conduct--v0.2.21) (2026-12-02)
 
 
