@@ -33,12 +33,12 @@ change is correct and worth landing.
    - What files changed and why?
    - What's new vs. what's modified?
    - Any architectural decisions or tradeoffs made?
-   - Does the change hold the architecture baseline (see
-     "Architecture baseline" below) and the project's
-     `§spec:architecture` section? Flag I/O inside domain logic,
-     untyped data crossing a port, state held at module level, and
-     derived state stored beside its source. Each violation is a
-     finding for the user, with the file and line.
+   - Does the change pass each principle's test in the
+     architecture baseline (see "Architecture baseline" below),
+     using the mechanisms the project's `§spec:architecture`
+     section records? Each failed test is a finding for the user,
+     with the principle, the file, and the line. Code that follows a
+     different mechanism but passes the test is not a finding.
 
 3. **Extract verification criteria.** Read ROADMAP.md (from the
    PR branch) for `**Verify:**` blocks in the relevant sections.
@@ -67,40 +67,81 @@ change is correct and worth landing.
 ## Architecture baseline
 
 <!-- assembled:architecture-baseline -->
-The architecture baseline applies to every project from its first
-commit, whatever its expected size. Each rule costs a few lines when
-code is written and a refactor when it is retrofitted, so none of them
-waits for a scaling trigger.
+The architecture baseline is eight principles every project meets from
+its first commit, whatever its expected size. They share one root: draw
+each module boundary around a decision likely to change, so a change to
+that decision stays inside one module (Parnas, "On the Criteria To Be
+Used in Decomposing Systems into Modules", 1972). Following them costs
+a few lines when code is written; retrofitting them costs a refactor.
 
-1. **Functional core, imperative shell.** Domain logic is pure
-   functions over domain types. I/O, time, randomness, and process
-   state live in a thin shell that calls the core.
-2. **Ports at every I/O boundary.** The core reaches hardware, the
-   network, a database, the filesystem, the clock, or a vendor SDK
-   through an interface it owns. An adapter implements the interface,
-   and tests substitute a fake adapter.
-3. **Typed domain models.** Each domain concept has a named type
-   (record, dataclass, struct). Untyped maps, tuples, and raw wire
-   strings stop at the adapter.
-4. **One composition root.** The entry point constructs every
-   dependency and passes it in. Modules hold no mutable state at
-   import time, and code reaches no singleton through an import.
-5. **One source of truth per fact.** Derived values are computed from
-   source state, memoized where the computation is expensive. A copy
-   of derived state kept in sync by hand is a defect.
-6. **Dependencies point inward.** Adapters and entry points import the
-   core; the core imports neither. Where the language has a dependency
-   checker (import-linter for Python, dependency-cruiser for
-   TypeScript), a contract in CI enforces the direction.
+Each principle carries an observable **test**, and the test is what
+review checks. The **mechanism** that passes the test is the project's
+choice, recorded in its `§spec:architecture` section. When the section
+records no choice for a principle, the default mechanism applies.
 
-The baseline is a floor. Bounded contexts, aggregates, domain events,
-CQRS, and event sourcing sit above it: adopt one only when a spec
-section names the constraint that requires it.
+1. **Separate policy from mechanism.** Domain rules live apart from
+   I/O, frameworks, protocols, and storage, because the two change for
+   different reasons.
+   - Test: domain modules import no I/O, framework, or vendor SDK module.
+   - Default: a core package for domain rules and an adapters package
+     for everything that touches the outside world.
+2. **Point dependencies at what changes least.** Volatile code depends
+   on stable code. Where the domain needs something from outside, it
+   declares the interface and outer code implements it.
+   - Test: the import graph has no edge from the core to an adapter or
+     an entry point, checked in CI.
+   - Default: a dependency checker contract (import-linter for Python,
+     dependency-cruiser for TypeScript); review where the language has
+     no checker.
+3. **Make boundaries explicit and replaceable.** Each external system
+   sits behind one interface, so a test or a new vendor substitutes an
+   implementation without editing the code that calls it.
+   - Test: each external system is reached through one interface, and a
+     test substitutes a fake for it.
+   - Default: a port interface the core owns, one adapter per external
+     system, one fake per port for tests.
+4. **Isolate side effects.** Time, randomness, I/O, and mutable state
+   stay at the edges, so domain logic is deterministic.
+   - Test: domain logic runs in tests on plain values, with no fake
+     clock, network, or filesystem.
+   - Default: functional core, imperative shell.
+5. **Make the domain explicit.** Domain concepts carry names from the
+   domain's vocabulary, and types encode their invariants, so invalid
+   states fail to construct.
+   - Test: domain values cross module boundaries as named types;
+     untyped maps, tuples, and raw wire strings stop at the adapter.
+   - Default: immutable records (dataclass, struct, record) validated
+     at construction.
+6. **Keep one source of truth per fact.** Each fact is stored once and
+   each invariant is enforced at one point; derived values are computed.
+   - Test: no derived value is stored beside its source, and each
+     invariant has one enforcing site.
+   - Default: computed properties or memoized selectors over source
+     state.
+7. **Group by reason to change.** Code that changes together lives
+   together, and each group exposes as little as possible to the others.
+   - Test: a change to one domain concept touches one module group.
+   - Default: packages per domain concept, each with a small public
+     surface.
+8. **Wire dependencies explicitly, at the edge.** Components receive
+   their dependencies; one place at the entry point builds and connects
+   them.
+   - Test: no module holds mutable state at import time, and no
+     component reaches a singleton through an import.
+   - Default: constructor injection from one composition root per entry
+     point.
 
-A port at an I/O boundary, a domain type, and a composition root are
-baseline structure, so "no speculative abstraction" does not remove
-them. An interface with one implementation and no I/O behind it is
-still speculative.
+Heavier patterns are mechanisms for the same principles, chosen only
+when a spec section names the constraint that requires them: bounded
+contexts (7, for several domain vocabularies or teams), aggregates (6,
+for invariants across concurrent writers), CQRS (1 and 6, for read
+models that diverge from the write model), and event sourcing (6, for
+audit or temporal queries).
+
+Structure that a principle's test requires is not speculative
+abstraction: a port in front of an external system, a domain type, and a
+composition root stay. An interface with one implementation and no
+external system behind it is still speculative.
 <!-- /assembled:architecture-baseline -->
 
 ## What /compose:review does NOT do

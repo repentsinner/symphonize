@@ -192,9 +192,9 @@ Spawn a single Agent with `isolation: "worktree"` and pass it:
   must wire its code into the product's visible surface (UI, API, CLI,
   or other user-facing entry point). Code unreachable from any
   user-facing path is a horizontal layer, not a vertical slice — do not
-  ship it. Meet the architecture baseline in the protocol: functional
-  core, ports at I/O boundaries, typed domain models, one composition
-  root, derived state computed, dependencies pointing inward. If you
+  ship it. Pass each principle's test in the protocol's architecture
+  baseline, using the mechanisms SPEC.md's architecture section
+  records. If you
   encounter orphaned horizontal layers from prior work
   (dead code, unintegrated plumbing, unused imports/registrations) in
   files you are already modifying, clean them up — leave the code better
@@ -234,9 +234,11 @@ worktree-only execution lets parallel `/next` invocations coexist.
    contradicts a deliberate design choice the batch agent made
    (intentional inlining, duplication for independence, readability over
    DRY), revert that fix in a separate commit explaining the reversion.
-   A fix that inlines a port, collapses a domain type into an untyped
-   value, or moves I/O into domain logic contradicts the architecture
-   baseline in `protocols/batch-agent.md`; revert it the same way.
+   A fix that makes the diff fail one of the architecture baseline's
+   tests in `protocols/batch-agent.md` (inlining an interface in front
+   of an external system, collapsing a domain type into an untyped
+   value, moving I/O into domain logic) contradicts a deliberate
+   choice too; revert it the same way.
    §spec:architecture-baseline
    Record a skip in the result when the diff is doc-only.
    §spec:simplify-gate
