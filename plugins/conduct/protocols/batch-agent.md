@@ -11,12 +11,49 @@ the review gates and opens the PR (§spec:batch-agent-leaf).
 Project-agnostic — depends on projects following the SPEC.md/
 ROADMAP.md governance convention.
 
-## Prerequisite
+## Prerequisite: confirm isolation
 
 The batch agent runs in a worktree created by the dispatch layer
-(`next.md` spawns it with `isolation: "worktree"`). If
-`git rev-parse --show-toplevel` matches the project root, STOP — you
-are in the user's main checkout. Do not proceed.
+(`next.md` spawns it with `isolation: "worktree"`). That flag states an
+intent. Git state is the evidence, and the batch has run in the user's
+main checkout and in another agent's worktree despite the flag
+(§spec:batch-isolation). Before any other git command, run:
+
+```sh
+top="$(git rev-parse --show-toplevel)"
+branch="$(git branch --show-current)"
+[ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ] || echo "FAIL: main checkout"
+git worktree list --porcelain | grep -qx "worktree $top" || echo "FAIL: not a listed worktree"
+case "$branch" in ""|main|master|"${trunk:-main}") echo "FAIL: on the trunk or detached" ;; esac
+[ -z "$(git status --porcelain)" ] || echo "FAIL: tree has changes this batch did not make"
+others="$(git for-each-ref --format='%(refname)' refs/heads refs/remotes | grep -vx "refs/heads/$branch")"
+[ -z "$(git rev-list HEAD --not $others)" ] || echo "FAIL: branch has commits this batch did not make"
+```
+
+A linked worktree has its own git directory, so a `--git-dir` equal to
+`--git-common-dir` means the main checkout. A fresh worktree is clean and
+its HEAD sits on a commit another ref already holds. Uncommitted changes,
+or commits only this branch carries, mean another agent's worktree. Record `$top`
+and `$branch`; they are this batch's tree and branch.
+
+If any line prints `FAIL`, STOP. Report the failing line, the path, and
+the branch, and run no further git command. Do not try to recover in
+place: a reset, checkout, or amend in a tree the batch does not own
+destroys work the user never committed.
+
+**Re-check before every command that moves a ref or the working tree**
+(`checkout`, `switch`, `reset`, `rebase`, `merge`, `commit --amend`,
+`branch -f`, `push --force*`). The harness can remove a worktree while
+the agent runs, which leaves the shell in the main checkout. Confirm
+`git rev-parse --show-toplevel` still equals `$top` and the branch is
+still `$branch` or the delivery branch this batch created. On a mismatch,
+STOP as above.
+
+**Never discard uncommitted changes.** No `reset --hard`,
+`checkout -- <path>`, `restore`, `clean`, or `stash drop` on changes the
+batch did not make. To set the batch's own work aside, commit it.
+Never move or commit to the local trunk ref; the batch builds from
+`origin/$trunk`.
 
 ## Unattended Mode
 
@@ -98,9 +135,8 @@ unchecked.
    Verify `origin/$trunk` is current. Use `$trunk` and `origin/$trunk`
    everywhere a trunk branch is referenced below. For symphonize's own
    repository this resolves to `main`.
-2. Verify you are in a worktree (not the user's main checkout).
-   Confirm with: `git worktree list` — your working directory
-   should appear as a linked worktree, not the main working tree.
+2. Re-run the isolation check (Prerequisite) now that `$trunk` is
+   resolved. It also catches a dispatch whose trunk is not `main`.
 3. Discover the CI command. Read `.github/workflows/ci.yml` (or
    the workflow that runs on `pull_request`). Find the shell command
    in the analysis/test step (e.g. `bash tools/ci.sh`, `make ci`,
