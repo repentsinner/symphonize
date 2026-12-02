@@ -270,8 +270,12 @@ Record how the project meets the baseline in a root SPEC.md section
   uses and how the test is enforced (a CI check or review).
 - The entry points, each external system and the interface in
   front of it, and the domain types the core owns.
-- In a brownfield project, each place the existing code fails a
-  principle's test.
+- Each checker the project runs, the CI step that runs it, and the
+  path of its baseline of known violations (§spec:debt-ratchet).
+- **Recorded gaps:** each place the code fails a principle's test
+  where no checker baselines it, each open audit finding, and each
+  skipped test with its reason. Each gap names its location and the
+  consequence of leaving it, in plain language.
 
 Choose mechanisms with the user once, when the section is first
 written. Present the eight principles in plain language with the
@@ -283,6 +287,33 @@ section names a constraint that a different mechanism serves.
 Extend the section as entry points and external systems are added;
 feature sections cite it.
 
+### Debt audit
+
+Every run audits the codebase for architecture baseline failures and
+security findings, and records each finding as a gap in
+`§spec:architecture`. §spec:debt-audits
+
+- **Scope.** Audit the whole repository when `§spec:architecture` is
+  first written, and when ROADMAP.md has no sections left. Otherwise
+  audit the code the new spec sections change. Use read-only agents
+  to fan out a whole-repository audit.
+- **Security.** A finding an attacker can reach goes to the user at
+  once as a decision, with a recommendation; record it as a gap
+  marked reachable, so `/roadmap` places its fix ahead of features.
+- **First assessment.** When this run first writes
+  `§spec:architecture` in a brownfield repository, summarize the
+  largest gaps in chat as consequences, not principles: what each
+  makes slow or fragile, and the paydown you recommend. For example:
+  "The app reaches the database from 14 places, so each change to
+  stored data risks breaking one of them. One batch puts that in one
+  place." §spec:debt-reporting
+- **Trend.** Every run states the number of baseline entries and
+  recorded gaps, and the change since the previous run (read the
+  previous counts from `git log` on SPEC.md and the baseline files).
+- **Baselines grow only here.** Adding a checker or tightening a
+  rule is the one change that adds baseline entries; say how many
+  in the PR. §spec:debt-ratchet
+
 ### For brownfield projects (existing codebase)
 
 5. **Assess existing architecture.** Identify the patterns already
@@ -292,8 +323,9 @@ feature sections cite it.
    fails a test (I/O inside domain logic, untyped data crossing
    modules, module-level state, derived state stored twice), new
    code passes the test anyway, and `§spec:architecture` lists each
-   failure so `/roadmap` can schedule the migration. Copying a prototype's shape into new code is how a
-   prototype becomes permanent. Any other divergence from the
+   failure so `/roadmap` schedules it as preparatory work
+   (§spec:preparatory-refactoring). Copying a prototype's shape
+   into new code is how a prototype becomes permanent. Any other divergence from the
    existing architecture needs a stated reason and user agreement.
 6. **Identify constraints and risks.** What quality attributes
    does this feature stress (performance, security, reliability,

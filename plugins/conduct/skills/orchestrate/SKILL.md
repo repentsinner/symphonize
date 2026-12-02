@@ -33,7 +33,7 @@ Run `/conduct:clean --lite` before starting the loop.
 Run `/goal` with this condition:
 
 ```text
-Run /conduct:next --unattended to execute the next unblocked workstreams in the active ROADMAP.md section, depth-first. This goal is met when /conduct:next reports that all unblocked workstreams in the active section have been attempted and the section is blocked on review, or that ROADMAP.md holds no remaining workstreams. Stop after 20 turns if neither has been reported.
+Run /conduct:next --unattended to execute the next unblocked workstreams in the active ROADMAP.md section, depth-first. This goal is met when /conduct:next reports that all unblocked workstreams in the active section have been attempted and the section is blocked on review, or that ROADMAP.md holds no remaining workstreams, or that the trunk is red and blocked on a repair PR. Stop after 20 turns if neither has been reported.
 ```
 
 `/goal <condition>` sets the goal and starts the first turn — no
