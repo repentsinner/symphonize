@@ -167,7 +167,8 @@ unchecked.
 
    Resolve a merge conflict by hand: read both sides, keep what each
    contributes, and commit the merge. Never resolve it with
-   `checkout --ours/--theirs`. Record the merge commit's SHA: the
+   `checkout --ours/--theirs`. Record the merge commit's SHA, and
+   whether you resolved a conflict in it: the
    dispatch layer gates the batch's diff from it, so the trunk's changes
    stay out of the review. A merge the batch cannot resolve is a
    blocker; report it and push nothing.
@@ -304,7 +305,8 @@ spec target or repair batch (§spec:batch-agent-leaf,
 2. **Return the pushed branch name, your worktree path (`$top`), the
    workstream slug(s), and a status report as your final message.** The report records which
    workstreams shipped, the base the branch started from, the SHA of the
-   merge commit from Phase 2 when there is one, the CI result, and any
+   merge commit from Phase 2 when there is one and whether it resolved a
+   conflict, the CI result, and any
    gate-relevant context the dispatch layer needs (for example,
    "doc-only batch — the simplify gate skips"). Report a decision the
    batch made that a person may want to revisit, with a recommendation;

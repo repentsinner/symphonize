@@ -1565,8 +1565,8 @@ Observable behavior:
 - Each later batch in the section builds from the section branch's head
   with `origin/$trunk` merged in. The dispatch layer names the refs to
   merge, and the batch agent merges them as its first commit, so the
-  batch builds on the current trunk and the merge passes the gates with
-  the batch.
+  batch builds on the current trunk, CI checks the merged tree, and the
+  gates review any conflict the merge resolved.
 - The batch agent returns a pushed batch branch. The dispatch layer runs
   the gates against the batch's diff, from its merge commit or the
   section branch's head: `/simplify`, `/security-review`, `/code-review`,

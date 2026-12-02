@@ -388,7 +388,10 @@ path.
 2. **Verify there is work to land.** Set the gate base: the agent's
    merge commit when it reported one, otherwise `$base`. Every gate
    reviews the batch's diff from it (`git diff "$gate_base"..HEAD`),
-   which keeps the merged trunk's changes out of the review. Confirm the
+   which keeps the merged trunk's changes out of the review. When the
+   agent reports it resolved a merge conflict, each gate also reviews
+   the merge's combined diff (`git show --cc <merge-sha>`): the
+   resolution is the one change in the merge the batch wrote. Confirm the
    branch has commits after it
    (`git -C <worktree> log --oneline "$gate_base..HEAD"`). If it has
    none, there is nothing to land — report the failure to the user and
@@ -460,9 +463,8 @@ path.
    on its own once the section it follows has merged. Build its title
    and body as step 10 describes.
 
-   Then retire the batch branch: remove the gate worktree, delete the
-   local branch, and delete it on origin
-   (`git push origin --delete "$branch"`).
+   The batch branch stays until section 6 retires it, after the section
+   PR records the batch.
 
    **Spec target or repair batch.** Open a single PR from the batch
    branch targeting `$trunk`. Its title is a conventional commit, typed
@@ -545,7 +547,8 @@ path.
     behavior of the `§spec:` sections its workstreams cite.
 
     Check each criterion against the running system, in a worktree of
-    `origin/$section_branch` named after the branch. Record the evidence
+    `origin/$section_branch` named after the branch; rewrite the lock's
+    `worktree:` line with its path. Record the evidence
     in the body's Verify list: tick the item and add the command or
     action and the line of output that shows the result. A criterion
     you cannot check, such as one that needs hardware, credentials, or
@@ -570,6 +573,11 @@ Once the batch has landed:
   root: `- <workstream-slug>: <PR-URL>` (the section PR for a ROADMAP
   batch; for a spec target, the `§spec:` slug)
 - Create the file if it doesn't exist.
+- For a ROADMAP batch, retire the batch branch: remove its gate
+  worktree and delete the branch locally and on origin
+  (`git push origin --delete "$branch"`). Skip the deletion when
+  `$branch` equals `$section_branch`, because the section branch
+  carries the section PR.
 
 Remove the lock (step 1.0). Relay the result (PR URL, errors, or status)
 to the user, including step 5.11's report when the section finished. If the batch
