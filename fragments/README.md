@@ -17,9 +17,6 @@ every consumer, and CI fails when a committed copy drifts.
   from CWD to the nearest ancestor containing SPEC.md; fall back to the repo
   root). Consumed by `compose` (`discover`, `plan`, `roadmap`) and `conduct`
   (`next`).
-- **architecture-baseline.md** — the architecture rules every project
-  meets from its first commit (SPEC §spec:architecture-baseline). Consumed
-  by `compose` (`plan`, `review`) and `conduct` (`protocols/batch-agent.md`).
 
 ## Markers
 

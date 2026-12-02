@@ -1035,9 +1035,7 @@ security twice doubles cost without commensurate benefit.
 into design intent. The batch agent may have deliberately inlined a helper
 for readability or duplicated logic across two sites for independence.
 Blindly accepting fixes overrides intent; review-then-revert preserves the
-architectural choices. Ports, domain types, and the composition root
-are baseline structure, so a fix that removes one is reverted
-(§spec:architecture-baseline).
+architectural choices.
 
 **Why skip for doc-only batches:** `/simplify` reviews "code reuse,
 quality, and efficiency." Markdown and YAML have none of these concerns.
@@ -1068,75 +1066,6 @@ Spending the agent spawns on prose is noise. §req:quality-attributes
 - CI runs again after the gate mutates the branch.
 - Simplify may propose fixes the dispatch layer then reverts, costing review
   time. Bounded by running simplify once.
-
-## Architecture baseline §spec:architecture-baseline
-*Status: complete*
-
-Every project the pipeline plans and builds meets one architecture
-baseline from its first commit: functional core and imperative shell,
-ports at every I/O boundary, typed domain models, one composition root,
-one source of truth per derived fact, and dependencies pointing inward.
-The canonical text lives in `fragments/architecture-baseline.md` and is
-assembled into `/compose:plan`, `/compose:review`, and the batch agent
-protocol (§spec:plugin-packaging).
-
-Observable behavior:
-
-- `/compose:plan` applies the baseline to every spec without asking the
-  user, and records how the project meets it in an adopter-side
-  `§spec:architecture` section: entry points, ports and their adapters,
-  core domain types, and the dependency checker CI runs.
-- In a brownfield project, `/compose:plan` extends the existing
-  architecture where it meets the baseline. Where it does not, new code
-  meets the baseline, and `§spec:architecture` lists each gap for
-  `/compose:roadmap` to schedule.
-- The batch agent writes new code to the baseline and checks its diff
-  against it before handing off.
-- The simplify gate reverts a fix that inlines a port, collapses a domain
-  type, or moves I/O into domain logic (§spec:simplify-gate).
-- `/compose:review` reports each baseline violation in a PR as a finding
-  with its file and line.
-
-Patterns above the baseline (bounded contexts, aggregates, domain events,
-CQRS, event sourcing) enter a spec only when a section names the
-constraint that requires them. §req:quality-attributes (proportionality)
-
-*Why* a baseline for every project: the pipeline's users start small and
-grow, and an expected-size estimate made at the start is reliably low
-(§req:problem-statement). The rules in the baseline cost a few lines when
-an agent writes the code and a refactor when someone retrofits them later.
-Without it, the brownfield rule to extend existing architecture copies a
-prototype's shape into every later batch, and the simplify gate removes
-ports as speculative abstraction.
-
-*Why* a fragment and not a skill or the user's CLAUDE.md: every command
-that writes or judges code needs the same text, and a cached plugin
-cannot read a sibling plugin's files (§spec:plugin-packaging). Commands
-carry their contract inline (§spec:self-contained-conventions).
-
-*Why* a named dependency checker: prose rules drift across batches,
-and an import contract in CI fails the batch that breaks the direction.
-The checker is language-specific, so `/compose:plan` names it per
-project and `/notation:init` stays language-agnostic.
-
-Rejected alternatives:
-
-- **Ask the expected project size during `/compose:discover`.** Rejected:
-  the estimate is the input that fails, and the baseline costs too little
-  to gate.
-- **Full DDD or Clean Architecture for every project.** Rejected: bounded
-  contexts and aggregates add ceremony that a small project never repays.
-  They stay behind a named constraint.
-- **Leave the choice to the greenfield architecture proposal.** Rejected:
-  that proposal ran once per project and bound no later batch, which is
-  the gap this section closes.
-
-Tradeoffs accepted:
-
-- A small tool carries ports and a composition root it may never need.
-- Brownfield projects accumulate a gap list until migration workstreams
-  land.
-- Without a dependency checker for the language, rule 6 rests on review.
 
 ## Batch agent is a fan-out leaf §spec:batch-agent-leaf
 *Status: complete*
@@ -1475,8 +1404,7 @@ always writes a workflow ref that exists and matches.
 Installed plugins are copied into `~/.claude/plugins/cache/` and cannot
 read files outside their own directory — `../` into a sibling plugin fails.
 So the residual that several commands duplicate verbatim — the
-governance-root resolution algorithm and the architecture baseline
-(§spec:architecture-baseline) — lives once under `fragments/` and is
+governance-root resolution algorithm — lives once under `fragments/` and is
 assembled into each consuming skill file by a build step, with CI failing
 on any drift from a fresh assembly. Each cached plugin stays self-contained
 while the fragment keeps one source of truth. (The `§`-slug grammar is

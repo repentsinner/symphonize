@@ -47,11 +47,6 @@ section that describes only internal plumbing ("the system has a
 caching layer") without connecting it to a user-observable behavior
 will produce horizontal workstreams that ship dead code.
 
-Slicing sets the order of delivery, and the code inside a slice is
-still layered. A thin slice passes through the core, a port, and an
-adapter to reach its surface, so it meets the architecture baseline
-(§spec:architecture-baseline) like any other code.
-
 References: Cockburn, *Crystal Clear* (2004) — walking skeleton;
 Wake, "INVEST in Good Stories" (2003) — the "V" is Valuable;
 Cockburn, "Elephant Carpaccio" exercise — thin vertical slicing.
@@ -177,69 +172,13 @@ offline support, multi-tenancy) does.
    integration points. Use agents to parallelize exploration where
    useful.
 
-### Architecture baseline
-
-Every spec, greenfield or brownfield, starts from this baseline.
-It is not a choice offered to the user, and it does not depend on
-the product's expected size. §spec:architecture-baseline
-
-<!-- assembled:architecture-baseline -->
-The architecture baseline applies to every project from its first
-commit, whatever its expected size. Each rule costs a few lines when
-code is written and a refactor when it is retrofitted, so none of them
-waits for a scaling trigger.
-
-1. **Functional core, imperative shell.** Domain logic is pure
-   functions over domain types. I/O, time, randomness, and process
-   state live in a thin shell that calls the core.
-2. **Ports at every I/O boundary.** The core reaches hardware, the
-   network, a database, the filesystem, the clock, or a vendor SDK
-   through an interface it owns. An adapter implements the interface,
-   and tests substitute a fake adapter.
-3. **Typed domain models.** Each domain concept has a named type
-   (record, dataclass, struct). Untyped maps, tuples, and raw wire
-   strings stop at the adapter.
-4. **One composition root.** The entry point constructs every
-   dependency and passes it in. Modules hold no mutable state at
-   import time, and code reaches no singleton through an import.
-5. **One source of truth per fact.** Derived values are computed from
-   source state, memoized where the computation is expensive. A copy
-   of derived state kept in sync by hand is a defect.
-6. **Dependencies point inward.** Adapters and entry points import the
-   core; the core imports neither. Where the language has a dependency
-   checker (import-linter for Python, dependency-cruiser for
-   TypeScript), a contract in CI enforces the direction.
-
-The baseline is a floor. Bounded contexts, aggregates, domain events,
-CQRS, and event sourcing sit above it: adopt one only when a spec
-section names the constraint that requires it.
-
-A port at an I/O boundary, a domain type, and a composition root are
-baseline structure, so "no speculative abstraction" does not remove
-them. An interface with one implementation and no I/O behind it is
-still speculative.
-<!-- /assembled:architecture-baseline -->
-
-Record how the project meets the baseline in a root SPEC.md section
-`## Architecture §spec:architecture`. Name the entry points (the
-composition roots), the ports and the adapters behind each, the
-domain types the core owns, and the dependency checker CI runs. When
-the language has no checker, say so and state how review enforces
-the direction. Write the section once and extend it as ports and
-entry points are added; feature sections cite it.
-
 ### For brownfield projects (existing codebase)
 
 5. **Assess existing architecture.** Identify the patterns already
    in use — layering strategy, state management, API shape, data
-   flow. New work should extend the existing architecture where it
-   meets the baseline. Where it does not (I/O inside domain logic,
-   untyped data crossing modules, module-level state, derived state
-   stored twice), new code meets the baseline anyway, and
-   `§spec:architecture` lists each gap so `/roadmap` can schedule the
-   migration. Copying a prototype's shape into new code is how a
-   prototype becomes permanent. Any other divergence from the
-   existing architecture needs a stated reason and user agreement.
+   flow. New work should extend the existing architecture unless
+   there's a specific reason to diverge. If divergence is needed,
+   state why and get user agreement.
 6. **Identify constraints and risks.** What quality attributes
    does this feature stress (performance, security, reliability,
    accessibility)? What existing assumptions does it challenge?
@@ -247,10 +186,8 @@ entry points are added; feature sections cite it.
 
 ### For greenfield projects (new codebase)
 
-5. **Propose architectural approach.** Write `§spec:architecture`
-   for the baseline first. Then, only where requirements name a
-   constraint the baseline does not cover, propose one or more
-   approaches on top of it. For each, state:
+5. **Propose architectural approach.** Based on requirements and
+   constraints, propose one or more approaches. For each, state:
    - The pattern (e.g., layered, hexagonal, event-driven, pipes
      and filters)
    - Why it fits the requirements and constraints
@@ -326,9 +263,7 @@ Architectures" (2001) — Twin Peaks model; Cervantes & Kazman,
 
 9. **Review architecture rationale.** Does every spec section answer
    "why"? Are tradeoffs stated? Would a new contributor understand
-   the design intent without conversation history? Does
-   `§spec:architecture` exist and name the ports each new section
-   uses?
+   the design intent without conversation history?
 10. **Check vertical coverage.** For each spec section, can you
     describe a user-level test path? If not, the section is a
     horizontal concern — refactor it.
