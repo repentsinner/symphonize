@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.20](https://github.com/repentsinner/symphonize/compare/symphonize--v0.2.19...symphonize--v0.2.20) (2026-12-02)
+
+
+### Bug Fixes
+
+* **symphonize:** separate feedback hint options with pipes ([ac79c9f](https://github.com/repentsinner/symphonize/commit/ac79c9f8e67e6b78509e94037925428e95afe887))
+* **symphonize:** separate feedback hint options with pipes ([cc21b77](https://github.com/repentsinner/symphonize/commit/cc21b77c2180ff4eccb09326405c1aa0f2a49ca0)), closes [#63](https://github.com/repentsinner/symphonize/issues/63)
+
 ## [0.2.19](https://github.com/repentsinner/symphonize/compare/symphonize--v0.2.18...symphonize--v0.2.19) (2026-12-02)
 
 
