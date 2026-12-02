@@ -1,6 +1,6 @@
 {
   "name": "symphonize",
-  "version": "0.2.19",
+  "version": "0.2.20",
   "description": "Governance planning and delivery workflows for Codex",
   "skills": "./skills/"
 }
