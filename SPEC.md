@@ -1003,6 +1003,34 @@ one file. Triage is a router — issues arrive at varying maturity
 levels and map to different governance files. The classification
 step replaces the pipeline ordering as the routing mechanism.
 
+## Triage records through the PR §spec:triage-through-pr
+*Status: not started*
+
+`/compose:triage` labels, comments on and closes issues, and each of
+those writes requires write access to the repository. A contributor
+without it, or a token scoped to pushing branches and opening PRs, can
+commit governance entries but cannot finish triage, and the issue never
+learns where it went. Found while triaging the open backlog in #261.
+
+- The triage PR body records each issue's classification and the
+  governance slug it became, and references the issue by number, so the
+  issue's timeline links to the PR.
+- An issue resolved by work already on the trunk, or judged out of scope,
+  closes through `Closes #N` in the triage PR body, and the body states
+  the reason.
+- A feedback or question issue with no governance change is referenced
+  in a triage PR when one is open. Otherwise the command drafts a comment
+  for the user to post.
+- Labels, comments and closes through `gh issue` are optional. The command
+  attempts them only when the token can write issues, and the triage is
+  complete without them.
+- One triage PR may cover several issues.
+
+*Why*: a PR is the one write every symphonize user already makes, so
+routing the record through it works under the narrowest token. Commenting
+first and opening the PR second was rejected: it fails for exactly the
+contributors who most need triage to be cheap.
+
 ## Clean command supersession safety §spec:clean-supersession-safety
 *Status: complete*
 
