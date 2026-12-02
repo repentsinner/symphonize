@@ -39,6 +39,10 @@ change is correct and worth landing.
      section records? Each failed test is a finding for the user,
      with the principle, the file, and the line. Code that follows a
      different mechanism but passes the test is not a finding.
+   - Does the change add an entry to a checker's baseline, a new
+     skipped test, or a skip with no recorded gap in
+     `§spec:architecture`? Each is a finding. Report the PR's debt
+     line to the user in one sentence. §spec:debt-ratchet
 
 3. **Extract verification criteria.** Read ROADMAP.md (from the
    PR branch) for `**Verify:**` blocks in the relevant sections.

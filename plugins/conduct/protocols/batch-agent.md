@@ -38,6 +38,13 @@ unchecked.
 2. Identify the target workstream(s). If a specific workstream was
    passed, scope to that. Otherwise, identify unblocked workstreams
    and skip anything marked blocked.
+   **Repair batch.** When the target is "restore a green trunk", the
+   batch's only work is making the trunk's CI pass
+   (§spec:red-trunk-stops-the-line). Read the failing run's output
+   (`gh run view <run-id> --log-failed`), reproduce the failure
+   locally, and fix its cause under the Quality Gate below. CI is the
+   batch's integration surface, so steps 3–5 do not apply; the batch
+   touches no ROADMAP.md workstream and adds no feature work.
 3. **Stay within one ROADMAP section.** The dispatch layer selects
    workstreams depth-first — all workstreams in a batch belong to
    the same section. Do not pull in workstreams from other sections
@@ -367,14 +374,30 @@ sustainable baseline — every "known failure" that ships becomes
 invisible within a session; within two batches the failure count
 drifts and real regressions hide behind the noise floor.
 
-- Never hand off with failing tests. "Pre-existing" is not an excuse —
-  fix it or delete it in the same branch.
-- Never skip a failing test to unblock the handoff. A flaky, broken, or
-  vacuous test is a defect. Fix or remove it with a commit
-  explaining why.
+- Never hand off with failing tests. The dispatch layer starts a batch
+  only on a green trunk (§spec:red-trunk-stops-the-line), so every
+  failure in the branch is the batch's own, and "pre-existing" does not
+  apply.
+- A failing test is evidence. Fix the code under test, or correct the
+  test when the test itself is provably wrong (it contradicts the spec,
+  or fails from its own setup). Delete a test only when the behavior it
+  covers was removed on purpose, and say so in the commit.
+- Never skip, loosen, or rewrite a test's expected value to unblock the
+  handoff. A test the batch cannot fix stays red, and the batch reports
+  it as a blocker.
 - Warnings from new or modified code shall be resolved. Warnings from
-  untouched code may be deferred to a lint-hardening workstream, but
-  document them.
+  untouched code that a checker's baseline already records stay in the
+  baseline; untouched warnings no baseline records are added to
+  `§spec:architecture` as recorded gaps.
+- **Baselines.** A checker's baseline of known violations
+  (§spec:debt-ratchet) never gains an entry from a batch. When the batch
+  fixes a baselined violation and the checker does not prune its own
+  stale entries, remove the entry in the same branch. Adding a checker
+  or tightening a rule is the only change that grows a baseline, and
+  the commit states the new entries.
+- **Skipped tests.** A skip that already exists has a recorded gap in
+  `§spec:architecture` naming the test and the reason; add the gap when
+  it is missing. A batch adds no new skip.
 
 Two additions for batch work:
 

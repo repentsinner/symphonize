@@ -54,6 +54,31 @@ Ensure local state is current before selecting work.
    (`git show "origin/$trunk:<governance-root-relative>/ROADMAP.md"`)
    — not the local working copy, which may be stale. For the repo
    root governance, this is `git show "origin/$trunk:ROADMAP.md"`.
+6. **Check that the trunk is green.** Read the conclusion of the
+   latest completed run of the CI workflow (the one
+   `.github/workflows/ci.yml` defines, or the workflow that runs on
+   `pull_request`) on `$trunk` through the Actions API:
+
+   ```sh
+   gh run list --branch "$trunk" --workflow ci.yml --status completed \
+     --limit 1 --json conclusion,url -q '.[0]'
+   ```
+
+   Use the Actions API, never the Checks API (`gh pr checks`,
+   `/check-runs`): a fine-grained token cannot read the Checks API.
+   When the run list cannot be read, run the CI command against a
+   worktree of `origin/$trunk` and use its result.
+   - **Green:** continue to section 2.
+   - **Red, and an open PR whose head branch starts with
+     `fix/repair-trunk` exists:** dispatch nothing. Report "trunk is
+     red; blocked on repair PR <URL>" and stop. If `unattended`, also
+     output `<promise>BLOCKED ON REVIEW</promise>`, which ends an
+     orchestration loop.
+   - **Red, and no repair PR is open:** this batch is a **repair
+     batch**. Skip section 3; in section 4 the target is "restore a green
+     trunk" with the failing run's URL, and the branch is
+     `fix/repair-trunk-<short-slug>`. Feature workstreams wait until
+     the repair PR merges. §spec:red-trunk-stops-the-line
 
 ## 2. Detect unattended mode
 
@@ -183,7 +208,8 @@ Spawn a single Agent with `isolation: "worktree"` and pass it:
 - The resolved integration trunk `$trunk` (step 1.4) — the branch
   the batch lands on; the agent cuts its branch from `origin/$trunk`
   and targets the PR there
-- The workstream target(s) selected in step 3
+- The workstream target(s) selected in step 3, or, for a repair
+  batch, "restore a green trunk" with the failing run's URL
 - If `unattended`: the flag `--unattended`
 - Instruction: "Implement this workstream from ROADMAP.md as a batch
   agent leaf: execute the workstreams inline and sequentially (spawn no
@@ -258,11 +284,18 @@ worktree-only execution lets parallel `/next` invocations coexist.
    conventional branch from its HEAD. Push the branch (and any gate or
    ROADMAP commits) to origin.
 8. **Open the PR.** Single PR targeting `$trunk`, body listing each
-   shipped workstream and including:
+   shipped workstream, one debt line, and:
 
    ```text
    > Run /review --comment to post code-quality findings as PR comments.
    ```
+
+   The debt line counts the entries in each baseline file
+   `§spec:architecture` names, on `origin/$trunk` and on the branch, and
+   names the recorded gaps the batch closed: for example
+   "Debt: 31 → 29 baseline entries; closed 1 recorded gap". It reports
+   and does not gate; CI is the gate. Omit it when `§spec:architecture`
+   names no baseline. §spec:debt-reporting
 
    If `unattended`, do not wait for review. Otherwise ask the user to
    review.

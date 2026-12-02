@@ -789,7 +789,9 @@ loop runs in-session via Claude Code's first-party `/goal` command
 
 The goal is met when `/conduct:next --unattended` reports that
 all unblocked workstreams in the active ROADMAP section have been
-attempted, or when ROADMAP.md contains no remaining workstreams.
+attempted, when ROADMAP.md contains no remaining workstreams, or when
+the trunk is red and blocked on an open repair PR
+(§spec:red-trunk-stops-the-line).
 `/next`'s output shall make the terminal state visible to a
 reading evaluator — a literal sentinel string is not required and
 is not part of the contract. The exact condition wording is an
@@ -1165,7 +1167,7 @@ Tradeoffs accepted:
   dependency-direction test rests on review.
 
 ## Debt paydown §spec:debt-paydown
-*Status: not started*
+*Status: complete*
 
 A brownfield codebase built through the pipeline accumulates debt
 unless the pipeline itself pays it down. The pipeline's users ask for
