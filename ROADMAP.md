@@ -138,3 +138,40 @@ reaches adopters on its own. §spec:governance-lint
 release-please opens a release PR for notation. Confirm the floating
 `notation--v0` tag then resolves to a commit containing that change.
 Governance-lint passes.
+
+## Section delivery §road:section-delivery
+
+### Land each batch on its section's branch §road:section-branch
+
+`/conduct:next` (`plugins/conduct/skills/next/SKILL.md`) and the batch
+agent protocol (`plugins/conduct/protocols/batch-agent.md`) build each
+ROADMAP batch from its section branch, open the section's draft PR on the
+first batch, gate each batch's diff with `/simplify`, `/security-review`,
+`/code-review` and CI, and fast-forward the section branch in place of
+opening a batch PR; §spec:batch-delivery and §spec:pre-pr-review-gates are
+updated to match. §spec:section-delivery
+
+### Keep the section PR body current §road:section-pr-body
+
+`/conduct:next` rewrites the section PR's title and body after each batch,
+listing landed workstreams, gate results, the debt line and the open
+decisions. Depends on §road:section-branch. §spec:section-delivery
+
+### Mark the section PR ready when its criteria pass §road:section-ready
+
+`/conduct:next` and `/conduct:orchestrate`
+(`plugins/conduct/skills/orchestrate/SKILL.md`) check the section's
+`**Verify:**` criteria after its last workstream, record the evidence, mark
+the PR ready for review, and move on to the next section, stacking on the
+section branch when the next section depends on it. Depends on
+§road:section-pr-body. §spec:section-delivery
+
+**Verify:** In a test repository whose ROADMAP section holds two
+workstreams that land in separate batches, run `/conduct:next` twice.
+Confirm GitHub shows one draft PR for the section and no batch PRs, and
+the section branch holds both batches' commits. Confirm the PR body lists
+both workstreams, each batch's gate results and the open decisions. After
+the last workstream, confirm the PR is ready for review with evidence for
+each `**Verify:**` criterion. Run `/conduct:next §spec:<slug>` on a
+single-PR spec section and confirm it still opens its own PR.
+Governance-lint passes.

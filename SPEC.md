@@ -1536,6 +1536,112 @@ Tradeoffs accepted:
 - `/conduct:orchestrate` loops only over ROADMAP.md, so directly
   delivered sections run one `/conduct:next` at a time.
 
+## Section delivery §spec:section-delivery
+*Status: not started*
+
+A ROADMAP section is the unit a person reviews, and a batch is the unit
+agents build and review. Every batch in a section lands on one section
+branch, and one PR per section carries the section to the trunk. The
+person reviews that PR once, after the section's surface workstream lands
+and its `**Verify:**` criteria are checked. §req:review-at-human-scale
+§req:humans-steer-agents-build
+
+Observable behavior:
+
+- The first batch of a ROADMAP section creates the section branch from
+  `origin/$trunk`, named `<type>/<section-slug>` after the section's
+  `§road:` slug, and opens a draft PR from it to the trunk.
+- Each later batch in the section builds from the section branch's head.
+  Before the batch starts, the dispatch layer merges `origin/$trunk` into
+  the section branch, so the batch builds on the current trunk.
+- The batch agent returns a pushed batch branch. The dispatch layer runs
+  the gates against the batch's diff from the section branch: `/simplify`,
+  `/security-review`, `/code-review`, then CI. When they pass, it
+  fast-forwards the section branch to the batch's head and deletes the
+  batch branch. A batch's delivery is complete when the section branch
+  advances and the section PR records the batch (§spec:batch-delivery).
+- A `/code-review` finding the dispatch layer judges real is fixed before
+  the section branch advances. A finding it judges a false positive or a
+  matter of taste goes into the section PR's open decisions, with the
+  reason.
+- After each batch, the dispatch layer rewrites the section PR body: the
+  workstreams landed, each batch's gate results, the debt line
+  (§spec:debt-reporting), and one list of open decisions, each with a
+  recommendation (§req:unattended-judgement). A change that is costly to
+  undo heads that list.
+- When the section's last workstream lands, the dispatch layer checks
+  each `**Verify:**` criterion against the running system, records the
+  evidence in the PR body, and marks the PR ready for review. A criterion
+  it cannot check stays unchecked with the reason, and the PR stays a
+  draft.
+- The section PR's title is a conventional commit whose type is the
+  highest-impact type among the section's commits, with `!` when any
+  commit is breaking (§spec:release-automation-options).
+- The section branch advances only on a green build, so its head is
+  always green. A red trunk still stops the line: a repair batch targets
+  the trunk through its own PR (§spec:red-trunk-stops-the-line).
+- A section that depends on a section still awaiting review builds from
+  that section's branch, and its PR names the PR it follows. Stacks form
+  per section (§req:review-not-idle).
+- `/conduct:orchestrate` dispatches batches into a section until its PR
+  is ready for review, then moves to the next section it can start.
+- A spec target (§spec:direct-spec-delivery) and a repair batch each
+  deliver one PR, because each is already one reviewable unit.
+
+*Why* the ROADMAP section: every section ends in a surface workstream
+(§spec:vertical-first-batch-selection), so it is the smallest unit whose
+behavior a person can exercise. A batch inside a section is a step toward
+that surface, and a batch PR asks a person to judge a step they cannot
+exercise. The maintainer's workaround already reviews at this grain: it
+retargets the top of a stack at the trunk and carries the rest in.
+
+*Why* agents review each batch and a person reviews each section: review
+accuracy falls as a diff grows, and an agent reviewer can spend attention
+on every small diff. A person reviews behavior, and behavior grows with
+the feature, not with the number of batches it took.
+
+*Why* `/code-review` becomes a gate: §spec:pre-pr-review-gates keeps it
+advisory because a person reads each PR. With no person reading batches,
+an advisory review is a skipped review. Sending a false positive to the
+open decisions, instead of blocking on it, keeps an unattended loop
+moving.
+
+*Why* merge the trunk into the section branch instead of rebasing: a
+rebase rewrites commits the draft PR already shows and later batches
+built on. The squash at merge keeps the merge commits out of the trunk's
+history.
+
+Rejected alternatives:
+
+- **Agents merge each batch PR to the trunk.** Takes the person off every
+  change. Deferred, not dropped: it needs a reviewer independent of the
+  author's model (§req:safe-pr-delivery), automatic revert of a change
+  that turns the trunk red, and a narrower human-in-the-loop constraint
+  (§req:constraints). Section delivery holds without any of them.
+- **Keep batch PRs and add a command that collapses a stack.** Automates
+  the workaround, but keeps a PR per batch that nobody reads, each still
+  triggering CI runs and notifications.
+- **Batch PRs that target the section branch, merged by the agent.**
+  Gives each batch a PR page for its review record. Rejected: the record
+  fits in the section PR body, and a PR per batch doubles the GitHub
+  objects the loop manages.
+- **A merge queue.** Orders merges to the trunk, but each entry still
+  waits on a person's approval.
+- **A release as the review unit.** A release spans several features, so
+  one rejected feature holds back every other.
+
+Tradeoffs accepted:
+
+- The trunk receives one squash commit per section, so a bisect on the
+  trunk resolves to a section. Batch commits survive in the merged PR.
+- A section PR's diff is large. The person reviews behavior and open
+  decisions, and the diff serves agents and curious readers.
+- A rejected section wastes every batch in it, where batch review would
+  have caught a wrong turn earlier. The draft PR is visible throughout,
+  so a person can step in at any batch.
+- Merging the trunk into a long-lived section branch can conflict. The
+  batch agent resolves the conflict by hand before its work begins.
+
 ## Batch agent is a fan-out leaf §spec:batch-agent-leaf
 *Status: complete*
 
