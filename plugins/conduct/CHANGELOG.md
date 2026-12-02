@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.21](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.20...conduct--v0.2.21) (2026-12-02)
+
+
+### Bug Fixes
+
+* **conduct:** confirm batch isolation from git before any git command ([02766ce](https://github.com/repentsinner/symphonize/commit/02766ce9400260598d1eb0ab9e452410353353a0))
+* **conduct:** confirm batch isolation from git before any git command ([1e425e1](https://github.com/repentsinner/symphonize/commit/1e425e1c46cb18160524ebc25248a85817faeb55)), closes [#192](https://github.com/repentsinner/symphonize/issues/192)
+
 ## [0.2.20](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.19...conduct--v0.2.20) (2026-12-02)
 
 
