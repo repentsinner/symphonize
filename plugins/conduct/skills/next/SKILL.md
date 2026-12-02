@@ -1,7 +1,7 @@
 ---
 name: next
-argument-hint: [task or workstream]
-description: Execute roadmap workstreams
+argument-hint: [§spec:slug | workstream]
+description: Execute roadmap workstreams, or land one spec section directly
 ---
 You are the orchestrator. You select the batch, dispatch a batch agent
 to implement it, then run the review gates and open the PR yourself
@@ -54,6 +54,31 @@ Ensure local state is current before selecting work.
    (`git show "origin/$trunk:<governance-root-relative>/ROADMAP.md"`)
    — not the local working copy, which may be stale. For the repo
    root governance, this is `git show "origin/$trunk:ROADMAP.md"`.
+6. **Check that the trunk is green.** Read the conclusion of the
+   latest completed run of the CI workflow (the one
+   `.github/workflows/ci.yml` defines, or the workflow that runs on
+   `pull_request`) on `$trunk` through the Actions API:
+
+   ```sh
+   gh run list --branch "$trunk" --workflow ci.yml --status completed \
+     --limit 1 --json conclusion,url -q '.[0]'
+   ```
+
+   Use the Actions API, never the Checks API (`gh pr checks`,
+   `/check-runs`): a fine-grained token cannot read the Checks API.
+   When the run list cannot be read, run the CI command against a
+   worktree of `origin/$trunk` and use its result.
+   - **Green:** continue to section 2.
+   - **Red, and an open PR whose head branch starts with
+     `fix/repair-trunk` exists:** dispatch nothing. Report "trunk is
+     red; blocked on repair PR <URL>" and stop. If `unattended`, also
+     output `<promise>BLOCKED ON REVIEW</promise>`, which ends an
+     orchestration loop.
+   - **Red, and no repair PR is open:** this batch is a **repair
+     batch**. Skip section 3; in section 4 the target is "restore a green
+     trunk" with the failing run's URL, and the branch is
+     `fix/repair-trunk-<short-slug>`. Feature workstreams wait until
+     the repair PR merges. §spec:red-trunk-stops-the-line
 
 ## 2. Detect unattended mode
 
@@ -68,7 +93,15 @@ to cross-check.
 
 ## 3. Select workstream target (chain-preferring)
 
-If `$1` is provided, use it. Otherwise, using the ROADMAP.md content
+**Spec target.** If `$1` is a spec slug (`§spec:<slug>`, or
+`spec:<slug>`), the batch lands that SPEC.md section directly, with no
+ROADMAP workstream (§spec:direct-spec-delivery). Read the section from
+`origin/$trunk`'s SPEC.md at the governance root. If no `##` or `###`
+heading carries the slug, report it and stop. If its status is
+`complete`, report that there is nothing to land and stop. Otherwise
+skip 3.1–3.7: the target is the section. Continue to section 4.
+
+If `$1` is provided otherwise, use it. Otherwise, using the ROADMAP.md content
 from step 1.5, select workstreams by building dependency chains that
 reach the user-facing surface. §spec:vertical-first-batch-selection
 
@@ -183,7 +216,10 @@ Spawn a single Agent with `isolation: "worktree"` and pass it:
 - The resolved integration trunk `$trunk` (step 1.4) — the branch
   the batch lands on; the agent cuts its branch from `origin/$trunk`
   and targets the PR there
-- The workstream target(s) selected in step 3
+- The workstream target(s) selected in step 3; for a spec target,
+  the slug and the instruction "Land this SPEC.md section directly as
+  one batch"; for a repair batch, "restore a green trunk" with the
+  failing run's URL
 - If `unattended`: the flag `--unattended`
 - Instruction: "Implement this workstream from ROADMAP.md as a batch
   agent leaf: execute the workstreams inline and sequentially (spawn no
@@ -192,7 +228,10 @@ Spawn a single Agent with `isolation: "worktree"` and pass it:
   must wire its code into the product's visible surface (UI, API, CLI,
   or other user-facing entry point). Code unreachable from any
   user-facing path is a horizontal layer, not a vertical slice — do not
-  ship it. If you encounter orphaned horizontal layers from prior work
+  ship it. Pass each principle's test in the protocol's architecture
+  baseline, using the mechanisms SPEC.md's architecture section
+  records. If you
+  encounter orphaned horizontal layers from prior work
   (dead code, unintegrated plumbing, unused imports/registrations) in
   files you are already modifying, clean them up — leave the code better
   than you found it."
@@ -231,6 +270,12 @@ worktree-only execution lets parallel `/next` invocations coexist.
    contradicts a deliberate design choice the batch agent made
    (intentional inlining, duplication for independence, readability over
    DRY), revert that fix in a separate commit explaining the reversion.
+   A fix that makes the diff fail one of the architecture baseline's
+   tests in `protocols/batch-agent.md` (inlining an interface in front
+   of an external system, collapsing a domain type into an untyped
+   value, moving I/O into domain logic) contradicts a deliberate
+   choice too; revert it the same way.
+   §spec:architecture-baseline
    Record a skip in the result when the diff is doc-only.
    §spec:simplify-gate
 4. **Run the security gate.** Run the `/security-review` Skill against
@@ -243,17 +288,28 @@ worktree-only execution lets parallel `/next` invocations coexist.
    gates settle. Do not push until it passes; fix or report blockers.
 6. **Remove the shipped ROADMAP workstream(s)** for this batch from
    ROADMAP.md, if the agent did not already, and commit that change.
+   For a spec target, confirm instead that the section's status line
+   reads `complete`, and set it if the agent did not.
 7. **Confirm the conventional branch.** The delivered branch follows
    `<type>/<scope>-<slug>`; never push the `worktree-agent-<id>` name.
    If the checked-out branch is the harness-assigned one, create the
    conventional branch from its HEAD. Push the branch (and any gate or
    ROADMAP commits) to origin.
 8. **Open the PR.** Single PR targeting `$trunk`, body listing each
-   shipped workstream and including:
+   shipped workstream (or, for a spec target, the `§spec:` slug it
+   lands and its observable behavior as a checklist), one debt line,
+   and:
 
    ```text
    > Run /review --comment to post code-quality findings as PR comments.
    ```
+
+   The debt line counts the entries in each baseline file
+   `§spec:architecture` names, on `origin/$trunk` and on the branch, and
+   names the recorded gaps the batch closed: for example
+   "Debt: 31 → 29 baseline entries; closed 1 recorded gap". It reports
+   and does not gate; CI is the gate. Omit it when `§spec:architecture`
+   names no baseline. §spec:debt-reporting
 
    If `unattended`, do not wait for review. Otherwise ask the user to
    review.
@@ -262,7 +318,8 @@ worktree-only execution lets parallel `/next` invocations coexist.
 
 Once the PR exists:
 - Append a line to `.symphonize-progress.local.md` at the governance
-  root: `- <workstream-slug>: <PR-URL>`
+  root: `- <workstream-slug>: <PR-URL>` (for a spec target, the
+  `§spec:` slug)
 - Create the file if it doesn't exist.
 
 Relay the result (PR URL, errors, or status) to the user. If the batch

@@ -130,7 +130,7 @@ Each command resolves under its plugin namespace.
 | `/compose:roadmap [section]` | Break sections into thin vertical slices |
 | `/compose:triage [issue]` | Route a GitHub issue to the right file |
 | `/compose:review [PR]` | Correctness and taste — does it meet its spec |
-| `/conduct:next [target]` | Execute the next unblocked workstreams |
+| `/conduct:next [target]` | Execute the next unblocked workstreams, or land one spec section (`§spec:slug`) as a PR |
 | `/conduct:orchestrate` | Loop `/conduct:next` unattended |
 | `/conduct:review [PR]` | Integration — conflicts, local checkout, testing |
 | `/conduct:clean [--lite\|--full]` | Clean up after batch execution |
@@ -199,16 +199,14 @@ unattended [`/goal`](https://code.claude.com/docs/en/goal) loop.
 
 ### Codex
 
-From this repository, add the local marketplace and install the plugin:
+Add the marketplace and install the plugin:
 
 ```shell
-codex plugin marketplace add .
+codex plugin marketplace add repentsinner/symphonize
 codex plugin add symphonize@symphonize
 ```
 
-After the Codex package is released, use
-`codex plugin marketplace add repentsinner/symphonize` instead of the local
-path. Start a new Codex session after installation. The Codex package exposes
+Start a new Codex session after installation. The Codex package exposes
 11 skills. Invoke them as `$symphonize:notation-init`,
 `$symphonize:compose-plan`, `$symphonize:conduct-next`, and so on. The
 Claude commands above map to skills with the same group and command name,

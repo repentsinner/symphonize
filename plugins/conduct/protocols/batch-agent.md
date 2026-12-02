@@ -38,6 +38,24 @@ unchecked.
 2. Identify the target workstream(s). If a specific workstream was
    passed, scope to that. Otherwise, identify unblocked workstreams
    and skip anything marked blocked.
+   **Spec target.** When the target is a `§spec:` slug, the batch
+   lands that SPEC.md section directly (§spec:direct-spec-delivery).
+   The section's observable behavior is the work and its acceptance
+   criteria; there is no ROADMAP.md workstream to remove. First
+   confirm the section fits one batch: one PR a reviewer can read in
+   one sitting, with no unfinished spec section it depends on. If it
+   does not fit, make no changes, push nothing, and report "needs
+   /compose:roadmap" with the reason. Otherwise plan it in
+   dependency order like any batch, and set its status line to
+   `complete` in the same branch.
+
+   **Repair batch.** When the target is "restore a green trunk", the
+   batch's only work is making the trunk's CI pass
+   (§spec:red-trunk-stops-the-line). Read the failing run's output
+   (`gh run view <run-id> --log-failed`), reproduce the failure
+   locally, and fix its cause under the Quality Gate below. CI is the
+   batch's integration surface, so steps 3–5 do not apply; the batch
+   touches no ROADMAP.md workstream and adds no feature work.
 3. **Stay within one ROADMAP section.** The dispatch layer selects
    workstreams depth-first — all workstreams in a batch belong to
    the same section. Do not pull in workstreams from other sections
@@ -105,7 +123,13 @@ execution forfeits no available parallelism.
 For each workstream, in the dependency order set in Phase 1:
 
 1. Implement it following the project's standard workflow — test-first
-   for code tasks, change-then-verify for operational tasks.
+   for code tasks, change-then-verify for operational tasks. New code
+   passes each principle's test in the architecture baseline (see
+   "Architecture baseline" below), using the mechanisms
+   `§spec:architecture` records, and the default mechanism for any
+   principle the section leaves open. When the workstream adds an
+   entry point or external system the section lacks, add it to the
+   section in the same branch.
 2. Commit with one conventional-commit message
    (`<type>(<scope>): <description>`). One logical change per commit;
    if a message needs "and," split it.
@@ -127,12 +151,20 @@ When all workstreams are implemented:
    command covers formatting, analysis, tests, and any other
    project-specific gates in one pass. Do not push until it
    passes.
-2. Check for DDD/Clean Architecture compliance if the project
-   requires it.
+2. **Check the architecture baseline.** Run each principle's test
+   against the batch's diff and fix every failure with the mechanism
+   `§spec:architecture` records. When CI runs a dependency checker, a
+   passing CI command already covers principle 2; otherwise check the
+   import direction by reading the diff.
+   Code that was already in violation before the batch stays in
+   `§spec:architecture`'s list of gaps; fix it here only in files the
+   batch already touches.
 3. Review lints and static analysis — tighten where appropriate.
-4. **Verify vertical integration.** For each ROADMAP section in
-   the batch, check for `**Verify:**` criteria written by
-   `/roadmap`. If present, execute or validate each criterion
+4. **Verify vertical integration.** For a spec target, check each
+   item of the section's observable behavior against the running
+   system; these are its pre-defined acceptance tests. For each
+   ROADMAP section in the batch, check for `**Verify:**` criteria
+   written by `/roadmap`. If present, execute or validate each criterion
    — these are the pre-defined acceptance tests for the vertical
    slice. If absent, confirm that new code is reachable from the
    product's visible surface identified in Phase 1 by describing
@@ -261,6 +293,86 @@ resume of a stalled sub-agent is not assumable (§spec:batch-delivery).
   compaction via Context Protection. Don't rely on conversation
   memory for execution state.
 
+## Architecture baseline
+
+<!-- assembled:architecture-baseline -->
+The architecture baseline is eight principles every project meets from
+its first commit, whatever its expected size. They share one root: draw
+each module boundary around a decision likely to change, so a change to
+that decision stays inside one module (Parnas, "On the Criteria To Be
+Used in Decomposing Systems into Modules", 1972). Following them costs
+a few lines when code is written; retrofitting them costs a refactor.
+
+Each principle carries an observable **test**, and the test is what
+review checks. The **mechanism** that passes the test is the project's
+choice, recorded in its `§spec:architecture` section. When the section
+records no choice for a principle, the default mechanism applies.
+
+1. **Separate policy from mechanism.** Domain rules live apart from
+   I/O, frameworks, protocols, and storage, because the two change for
+   different reasons.
+   - Test: domain modules import no I/O, framework, or vendor SDK module.
+   - Default: a core package for domain rules and an adapters package
+     for everything that touches the outside world.
+2. **Point dependencies at what changes least.** Volatile code depends
+   on stable code. Where the domain needs something from outside, it
+   declares the interface and outer code implements it.
+   - Test: the import graph has no edge from the core to an adapter or
+     an entry point, checked in CI.
+   - Default: a dependency checker contract (import-linter for Python,
+     dependency-cruiser for TypeScript); review where the language has
+     no checker.
+3. **Make boundaries explicit and replaceable.** Each external system
+   sits behind one interface, so a test or a new vendor substitutes an
+   implementation without editing the code that calls it.
+   - Test: each external system is reached through one interface, and a
+     test substitutes a fake for it.
+   - Default: a port interface the core owns, one adapter per external
+     system, one fake per port for tests.
+4. **Isolate side effects.** Time, randomness, I/O, and mutable state
+   stay at the edges, so domain logic is deterministic.
+   - Test: domain logic runs in tests on plain values, with no fake
+     clock, network, or filesystem.
+   - Default: functional core, imperative shell.
+5. **Make the domain explicit.** Domain concepts carry names from the
+   domain's vocabulary, and types encode their invariants, so invalid
+   states fail to construct.
+   - Test: domain values cross module boundaries as named types;
+     untyped maps, tuples, and raw wire strings stop at the adapter.
+   - Default: immutable records (dataclass, struct, record) validated
+     at construction.
+6. **Keep one source of truth per fact.** Each fact is stored once and
+   each invariant is enforced at one point; derived values are computed.
+   - Test: no derived value is stored beside its source, and each
+     invariant has one enforcing site.
+   - Default: computed properties or memoized selectors over source
+     state.
+7. **Group by reason to change.** Code that changes together lives
+   together, and each group exposes as little as possible to the others.
+   - Test: a change to one domain concept touches one module group.
+   - Default: packages per domain concept, each with a small public
+     surface.
+8. **Wire dependencies explicitly, at the edge.** Components receive
+   their dependencies; one place at the entry point builds and connects
+   them.
+   - Test: no module holds mutable state at import time, and no
+     component reaches a singleton through an import.
+   - Default: constructor injection from one composition root per entry
+     point.
+
+Heavier patterns are mechanisms for the same principles, chosen only
+when a spec section names the constraint that requires them: bounded
+contexts (7, for several domain vocabularies or teams), aggregates (6,
+for invariants across concurrent writers), CQRS (1 and 6, for read
+models that diverge from the write model), and event sourcing (6, for
+audit or temporal queries).
+
+Structure that a principle's test requires is not speculative
+abstraction: a port in front of an external system, a domain type, and a
+composition root stay. An interface with one implementation and no
+external system behind it is still speculative.
+<!-- /assembled:architecture-baseline -->
+
 ## Branching and commits
 
 The batch agent owns the git work for the slice:
@@ -287,14 +399,30 @@ sustainable baseline — every "known failure" that ships becomes
 invisible within a session; within two batches the failure count
 drifts and real regressions hide behind the noise floor.
 
-- Never hand off with failing tests. "Pre-existing" is not an excuse —
-  fix it or delete it in the same branch.
-- Never skip a failing test to unblock the handoff. A flaky, broken, or
-  vacuous test is a defect. Fix or remove it with a commit
-  explaining why.
+- Never hand off with failing tests. The dispatch layer starts a batch
+  only on a green trunk (§spec:red-trunk-stops-the-line), so every
+  failure in the branch is the batch's own, and "pre-existing" does not
+  apply.
+- A failing test is evidence. Fix the code under test, or correct the
+  test when the test itself is provably wrong (it contradicts the spec,
+  or fails from its own setup). Delete a test only when the behavior it
+  covers was removed on purpose, and say so in the commit.
+- Never skip, loosen, or rewrite a test's expected value to unblock the
+  handoff. A test the batch cannot fix stays red, and the batch reports
+  it as a blocker.
 - Warnings from new or modified code shall be resolved. Warnings from
-  untouched code may be deferred to a lint-hardening workstream, but
-  document them.
+  untouched code that a checker's baseline already records stay in the
+  baseline; untouched warnings no baseline records are added to
+  `§spec:architecture` as recorded gaps.
+- **Baselines.** A checker's baseline of known violations
+  (§spec:debt-ratchet) never gains an entry from a batch. When the batch
+  fixes a baselined violation and the checker does not prune its own
+  stale entries, remove the entry in the same branch. Adding a checker
+  or tightening a rule is the only change that grows a baseline, and
+  the commit states the new entries.
+- **Skipped tests.** A skip that already exists has a recorded gap in
+  `§spec:architecture` naming the test and the reason; add the gap when
+  it is missing. A batch adds no new skip.
 
 Two additions for batch work:
 

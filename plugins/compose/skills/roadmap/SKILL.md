@@ -247,7 +247,39 @@ backpressure proportional to the gap.
    This is acceptance-before-exploration applied at the workstream
    level: define what "working" looks like before building it.
 9. Prioritize by: safety/alarm implications first, then
-   user-visible features, then internal quality.
+   user-visible features, then internal quality. A security finding
+   `§spec:architecture` records as reachable by an attacker gets its
+   own section ahead of every feature section.
+
+### Preparatory refactoring
+
+For each section, read the debt in the code the section will change:
+the recorded gaps in the project's `§spec:architecture` section, and
+the entries in each checker baseline it names that fall in those
+files. When any exist, add one **preparatory workstream** at the head
+of the section, and make the section's first feature workstream
+depend on it, so batch selection carries the paydown on the chain to
+the surface. §spec:preparatory-refactoring
+
+- Title it `### Prepare <area> §road:prepare-<slug>`. Its sentence
+  names the gaps and baseline entries it closes; cite
+  `§spec:debt-paydown`. The section's `**Verify:**` block gains the
+  removed baseline entries and closed gaps.
+- Hold only what fits one batch alongside the first feature
+  workstream. Leave the rest in the ledger for the next section that
+  touches the code.
+- When `§spec:architecture` names no baselined checker for the
+  project's language, the preparatory workstream of the first section
+  installs one: the checker, its first baseline, and its CI step.
+  §spec:debt-ratchet
+- When closing a gap would change a contract that outside consumers
+  rely on, or the gaps in the area exceed one workstream, present the
+  choice to the user in plain language with a recommendation: what the
+  debt makes slow or fragile, and what one more workstream costs.
+  If `--unattended`, take the capped workstream and leave the rest.
+- Add no preparatory workstream for code the section does not change.
+  The Boy Scout Rule in the batch agent stays file-scoped; this is the
+  section-scoped paydown.
 
 ## Phase 4: Review and deliver
 

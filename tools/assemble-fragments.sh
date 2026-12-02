@@ -25,7 +25,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 FRAGMENTS_DIR="${REPO_ROOT}/fragments"
 
-# Consumer registry: "fragment_name|relative/path/to/SKILL.md".
+# Consumer registry: "fragment_name|relative/path/to/consumer.md".
 # Each consumer wraps the assembled region in:
 #   <!-- assembled:<fragment_name> --> ... <!-- /assembled:<fragment_name> -->
 # Everything outside the markers is hand-authored and untouched.
@@ -42,6 +42,9 @@ CONSUMERS=(
   "spec-compression|plugins/compose/skills/plan/SKILL.md"
   "spec-compression|plugins/conduct/skills/clean/SKILL.md"
   "spec-compression|plugins/conduct/protocols/batch-agent.md"
+  "architecture-baseline|plugins/compose/skills/plan/SKILL.md"
+  "architecture-baseline|plugins/compose/skills/review/SKILL.md"
+  "architecture-baseline|plugins/conduct/protocols/batch-agent.md"
 )
 
 # Whole-file copy registry: "canonical/source|plugin/destination".

@@ -18,7 +18,8 @@ grouped here by plugin:
 - `/compose:roadmap` — break spec into workstreams, produces ROADMAP.md
 - `/compose:triage` — classify issues into governance entries
 - `/compose:review` — correctness-and-taste review of a PR
-- `/conduct:next` — executes workstreams
+- `/conduct:next` — executes workstreams, or lands one spec section
+  directly (§spec:direct-spec-delivery)
 - `/conduct:orchestrate` — unattended multi-batch execution
 - `/conduct:review` — integration review (conflicts, checkout, testing)
 - `/conduct:clean` — post-merge cleanup
@@ -800,7 +801,9 @@ loop runs in-session via Claude Code's first-party `/goal` command
 
 The goal is met when `/conduct:next --unattended` reports that
 all unblocked workstreams in the active ROADMAP section have been
-attempted, or when ROADMAP.md contains no remaining workstreams.
+attempted, when ROADMAP.md contains no remaining workstreams, or when
+the trunk is red and blocked on an open repair PR
+(§spec:red-trunk-stops-the-line).
 `/next`'s output shall make the terminal state visible to a
 reading evaluator — a literal sentinel string is not required and
 is not part of the contract. The exact condition wording is an
@@ -1046,7 +1049,8 @@ security twice doubles cost without commensurate benefit.
 into design intent. The batch agent may have deliberately inlined a helper
 for readability or duplicated logic across two sites for independence.
 Blindly accepting fixes overrides intent; review-then-revert preserves the
-architectural choices.
+architectural choices. A fix that makes the diff fail an architecture
+principle's test is reverted (§spec:architecture-baseline).
 
 **Why skip for doc-only batches:** `/simplify` reviews "code reuse,
 quality, and efficiency." Markdown and YAML have none of these concerns.
@@ -1077,6 +1081,344 @@ Spending the agent spawns on prose is noise. §req:quality-attributes
 - CI runs again after the gate mutates the branch.
 - Simplify may propose fixes the dispatch layer then reverts, costing review
   time. Bounded by running simplify once.
+
+## Architecture baseline §spec:architecture-baseline
+*Status: complete*
+
+Every project the pipeline plans and builds meets eight architecture
+principles from its first commit: separate policy from mechanism, point
+dependencies at what changes least, make boundaries explicit and
+replaceable, isolate side effects, make the domain explicit, keep one
+source of truth per fact, group by reason to change, and wire
+dependencies explicitly at the edge. Each principle carries an
+observable test and a default mechanism. The canonical text lives in
+`fragments/architecture-baseline.md` and is assembled into
+`/compose:plan`, `/compose:review`, and the batch agent protocol
+(§spec:plugin-packaging).
+
+Observable behavior:
+
+- `/compose:plan` applies the principles to every spec without asking
+  the user whether they apply. It asks the user once which mechanism
+  serves each principle, recommends the defaults, and records the
+  choices in an adopter-side `§spec:architecture` section: one row per
+  principle with its mechanism and enforcement, plus the entry points,
+  external systems and their interfaces, and core domain types.
+- Under `--unattended`, `/compose:plan` records the defaults, or the
+  mechanism existing code already uses where it passes the test.
+- In a brownfield project, `/compose:plan` records an existing pattern
+  that passes a principle's test as that principle's mechanism. Each
+  place the existing code fails a test is listed in
+  `§spec:architecture` for `/compose:roadmap` to schedule.
+- The batch agent writes new code to pass every principle's test with
+  the recorded mechanisms, and runs the tests against its diff before
+  handing off.
+- The simplify gate reverts a fix that makes the diff fail a
+  principle's test (§spec:simplify-gate).
+- `/compose:review` reports each failed test with the principle, file,
+  and line. Code that uses a different mechanism and passes the test
+  is not a finding.
+
+Heavier patterns (bounded contexts, aggregates, CQRS, event sourcing)
+are mechanisms for the same principles, and enter a spec only when a
+section names the constraint that requires them.
+§req:quality-attributes (proportionality)
+
+*Why* principles for every project: the pipeline's users start small
+and grow, and an expected-size estimate made at the start is reliably
+low (§req:problem-statement). Each principle costs a few lines when an
+agent writes the code and a refactor when someone retrofits it later.
+Without them, the brownfield rule to extend existing architecture
+copies a prototype's shape into every later batch, and the simplify
+gate removes interfaces as speculative abstraction.
+
+*Why* principles separate from mechanisms: Clean Architecture,
+Hexagonal, Onion, and DDD implement the same principles with different
+structures, and the right structure depends on the language, the
+domain, and the user's preference. The tests are the same whichever
+mechanism a project picks, so enforcement stays mechanical while the
+choice stays with the user. Defaults keep the choice free for a user
+with no preference. §req:quality-attributes (approachability)
+
+*Why* a test per principle: review and the batch agent need a check
+they can run against a diff. A principle stated without a test drifts
+across batches; a principle with a test fails the batch that breaks
+it. The dependency-direction test runs in CI where the language has a
+checker, so `/compose:plan` names the checker per project and
+`/notation:init` stays language-agnostic.
+
+*Why* a fragment and not a skill or the user's CLAUDE.md: every command
+that writes or judges code needs the same text, and a cached plugin
+cannot read a sibling plugin's files (§spec:plugin-packaging). Commands
+carry their contract inline (§spec:self-contained-conventions).
+
+Rejected alternatives:
+
+- **Ask the expected project size during `/compose:discover`.**
+  Rejected: the estimate is the input that fails, and the principles
+  cost too little to gate.
+- **Fixed mechanisms for every project.** Rejected: a mandated
+  structure is wrong for some languages and domains, and the tests
+  already hold the principles without it.
+- **Full DDD or Clean Architecture for every project.** Rejected:
+  bounded contexts and aggregates add ceremony that a small project
+  never repays. They stay behind a named constraint.
+- **Leave the choice to the greenfield architecture proposal.**
+  Rejected: that proposal runs once per project and binds no later
+  batch.
+
+Tradeoffs accepted:
+
+- A small tool carries interfaces and a composition root it may never
+  need.
+- `/compose:plan` asks one more question when it first writes
+  `§spec:architecture`.
+- Brownfield projects accumulate a list of failed tests until migration
+  workstreams land.
+- Without a dependency checker for the language, the
+  dependency-direction test rests on review.
+
+## Debt paydown §spec:debt-paydown
+*Status: complete*
+
+A brownfield codebase built through the pipeline accumulates debt
+unless the pipeline itself pays it down. The pipeline's users ask for
+features; they do not ask for a security audit, an architecture
+pass, or a fix to a red test they did not write
+(§req:problem-statement). Every quality check runs on a batch's diff,
+and every roadmap item traces to a feature spec gap, so debt outside
+the diff is recorded and then never scheduled. The pipeline therefore
+keeps a debt ledger that CI refuses to let grow, pays it down in
+the code each new feature is about to change, stops feature work while
+the trunk is red, and tells the user in plain language where the
+codebase stands. §req:success-criteria §req:quality-attributes
+
+### Debt ledger and ratchet §spec:debt-ratchet
+
+The debt ledger has two parts:
+
+- **Counted debt:** the known violations each checker the project runs
+  records in its own baseline, committed in that tool's format (for
+  example ESLint's `eslint-suppressions.json`, dependency-cruiser's
+  known-violations file, basedpyright's `.basedpyright/baseline.json`,
+  or import-linter's `ignore_imports`). `§spec:architecture` names each
+  checker and where its baseline lives.
+- **Recorded gaps:** debt no tool baselines, listed in
+  `§spec:architecture` with its location and the consequence of
+  leaving it: each architecture baseline failure
+  (§spec:architecture-baseline) in a language with no dependency
+  checker, each open audit finding, and each skipped test with the
+  reason it is skipped.
+
+Observable behavior:
+
+- The project's CI runs every baselined check, so a new violation
+  fails CI for any commit, made through the pipeline or not. A
+  pre-commit hook may run the same checks earlier; CI is the gate.
+- Where a checker reports baseline entries that no longer match a
+  violation, CI fails on them, so fixing a violation also shrinks the
+  baseline. Where it does not, the batch that fixes a violation
+  removes its entry from the baseline in the same branch.
+- A baseline grows only when a checker or rule is added or tightened,
+  and that change states the new entries.
+- A repository with no baselined checker for its language gains one
+  through a preparatory workstream (§spec:preparatory-refactoring)
+  that installs the checker, writes its first baseline, and adds the
+  CI step.
+- A skipped test with no recorded gap is a review finding.
+
+*Why* the tools' own baselines: each checker already records its
+known violations and fails only on new ones, which is the ratchet. A
+pipeline-owned count would copy each tool's verdict and drift when the
+tool changes how it counts. *Why* CI as the gate: it is deterministic,
+and it covers every commit, including those made outside the
+pipeline. `/conduct:next` adds no comparison of its own, because it
+already runs CI before the PR opens. *Why* the setup is a workstream:
+the checker depends on the language, so `/notation:init` stays
+language-agnostic and the project's first preparatory workstream does
+the setup.
+
+### Preparatory refactoring §spec:preparatory-refactoring
+
+When `/compose:roadmap` slices a spec section into workstreams, it
+reads the recorded gaps and baseline entries located in the code the
+section changes. When any exist, the section gains one preparatory
+workstream at its head, and the section's first feature workstream
+depends on it, so vertical-first selection
+(§spec:vertical-first-batch-selection) carries the paydown on the
+chain to the surface. The workstream cites §spec:debt-paydown and
+names the gaps it closes; its `**Verify:**` criteria are the removed
+baseline entries and the closed gaps.
+
+- A preparatory workstream holds what fits in one batch alongside the
+  section's first feature workstream. Gaps beyond that stay in the
+  ledger for the next section that touches the code.
+- When closing a gap would change a contract with outside consumers,
+  or the gaps in the area exceed one workstream, `/compose:roadmap`
+  presents the choice to the user with a recommendation. Under
+  `--unattended` it takes the workstream as capped and leaves the
+  rest in the ledger.
+- The Boy Scout Rule in the batch agent protocol stays file-scoped;
+  preparatory refactoring is the section-scoped paydown.
+
+*Why* in the area the feature touches: debt costs the most where the
+next change lands, and paying it there makes that change cheaper,
+which is "make the change easy, then make the easy change" (Beck;
+Fowler, "preparatory refactoring"). Code nobody is changing costs
+little to leave. *Why* one workstream per section: it bounds paydown
+to a predictable cost per feature, and the debt in an area shrinks
+each time a feature returns to it.
+
+### Red trunk stops the line §spec:red-trunk-stops-the-line
+
+Before selecting workstreams, `/conduct:next` reads the conclusion of
+the latest CI workflow run on `$trunk` through the GitHub Actions API.
+When that conclusion is a failure, the batch is a repair batch: it
+restores a green trunk, and no feature workstream dispatches until a
+repair PR merges. When the conclusion cannot be read, `/conduct:next`
+runs the CI command against `origin/$trunk` locally instead.
+
+A failing test in a batch is evidence. The batch fixes the code under
+test, or corrects the test when the test itself is provably wrong; it
+deletes a test only when the behavior it covers was removed on
+purpose. Because the trunk is green when a batch starts, every failure
+in the batch is the batch's own, and "pre-existing" does not apply.
+
+*Why* stop the line: in a repository built through the pipeline,
+every failure on the trunk came from an earlier batch. Building on a
+red trunk hides each new regression behind the existing noise, and
+the failures outlast every batch that could have fixed them.
+*Why* the Actions API: it reports the same workflow conclusions as
+the Checks API and is readable with a fine-grained token.
+
+### Audits §spec:debt-audits
+
+`/compose:plan` audits the codebase for architecture baseline
+failures and security findings, and records each finding as a gap in
+`§spec:architecture`.
+
+- The audit covers the whole repository when `§spec:architecture` is
+  first written, and again whenever `/compose:plan` runs with no
+  sections left in ROADMAP.md. Otherwise it covers the code the new
+  spec sections change.
+- A security finding an attacker can reach goes to the user at once
+  as a decision, and `/compose:roadmap` places its fix ahead of
+  feature sections.
+
+*Why* in `/compose:plan`: planning is where features enter, so audits
+keep pace with the code's growth without a counter or a schedule. The
+gaps belong in SPEC.md, which `/compose:plan` owns, and
+`/compose:roadmap` turns them into work. *Why* the whole repository
+at an empty roadmap: a finished roadmap is a natural milestone, and
+area-scoped audits alone never revisit code no new feature touches.
+
+### Reporting §spec:debt-reporting
+
+The user hears about debt in plain language, as consequences rather
+than principles (§req:quality-attributes, approachability):
+
+- When `/compose:plan` first writes `§spec:architecture` in a
+  brownfield repository, it summarizes the largest gaps in chat: what
+  each one makes slow or fragile, and the paydown it recommends. For
+  example: "The app reaches the database from 14 places, so each
+  change to stored data risks breaking one of them. One batch puts
+  that in one place."
+- Every PR body from `/conduct:next` carries one debt line: the
+  number of baseline entries on the trunk and on the branch, and the
+  gaps the batch closed. The line reports; it does not gate.
+- Each `/compose:plan` run states the number of baseline entries and
+  recorded gaps, and the change since its previous run.
+
+*Why* tell the user: a user who cannot read the code cannot see the
+debt, and a codebase that quietly degrades fails
+§req:success-criteria however well each batch works. *Why*
+consequences: the user decides by what the debt costs them, not by
+the principle it breaks.
+
+Rejected alternatives:
+
+- **Paydown only on request.** Rejected: the users the pipeline serves
+  never request it (§req:problem-statement), so the debt only grows.
+- **A fixed share of every batch.** Rejected: a rate has no link to
+  where the debt causes harm. It either pays down code nobody is
+  changing or starves the area the next feature needs.
+- **A whole-repository cleanup batch.** Rejected: it produces a
+  horizontal batch with no surface to verify, and a diff too large to
+  review.
+- **A ratchet without paydown.** Rejected: it stops growth but leaves
+  every existing gap in place indefinitely.
+- **A whole-repository audit per batch.** Rejected: the cost recurs on
+  every batch, and most batches change a small area.
+
+Tradeoffs accepted:
+
+- A section whose area has debt delivers its first visible feature
+  one workstream later.
+- Audits in `/compose:plan` cost agent time on every planning run, and
+  a whole-repository audit costs more.
+- The ratchet can block a batch on a warning that a new dependency
+  version introduces; the batch fixes it, or the user agrees to add it
+  to the checker's baseline.
+- A checker that does not flag stale baseline entries relies on the
+  batch to remove them, so its baseline can lag behind the code.
+
+## Direct spec delivery §spec:direct-spec-delivery
+*Status: complete*
+
+A spec section small enough to land as one PR goes from SPEC.md to a
+PR without a ROADMAP.md entry: `/conduct:next §spec:<slug>` dispatches
+one batch whose work is that section. ROADMAP.md remains the path for
+work that spans several PRs, needs ordering across sections, comes
+from triage with no spec section, or runs in an unattended
+`/conduct:orchestrate` loop. §req:quality-attributes (proportionality)
+
+Observable behavior:
+
+- `/conduct:next §spec:<slug>` reads the section from the trunk's
+  SPEC.md and dispatches a batch with it as the target. It refuses a
+  slug with no heading and a section already `complete`.
+- The batch takes the section's observable behavior as its acceptance
+  criteria, sets the section's status line to `complete` in the same
+  branch, and runs the same gates as any batch (§spec:simplify-gate,
+  §spec:pre-pr-review-gates, §spec:red-trunk-stops-the-line).
+- The PR body cites the slug and lists the observable behavior as a
+  checklist.
+- When the batch finds the section does not fit one PR, it changes
+  nothing and reports that the section needs `/compose:roadmap`.
+- `/compose:plan` names the delivery path for each section it writes:
+  `/conduct:next §spec:<slug>` for a section that fits one PR,
+  `/compose:roadmap` otherwise.
+
+*Why*: for a section that lands as one PR, a roadmap entry repeats the
+spec. Its workstream is the section, and its `**Verify:**` block
+restates the section's observable behavior, which was already written
+before implementation (§req:success-criteria). The extra command and
+the extra file to keep current cost more than they protect. The PR
+still traces to a spec section, so auditability holds
+(§req:quality-attributes).
+
+*Why* the planner chooses and the batch checks: whether a section fits
+one PR is a judgement, not a count, so `/compose:plan` makes the call
+where the design context is, and the batch agent's refusal catches a
+misjudged section before any code changes. This mirrors the
+backpressure `/compose:plan` applies toward `/compose:discover`.
+
+Rejected alternatives:
+
+- **Always go through ROADMAP.md.** Rejected: for single-PR work it is
+  ceremony that repeats the spec.
+- **A size threshold (files, lines, workstream count).** Rejected: no
+  count predicts reviewability, and a threshold invites splitting a
+  coherent change to fit under it.
+- **Drop ROADMAP.md.** Rejected: multi-PR ordering, triage routing,
+  and unattended loops still need a durable queue.
+
+Tradeoffs accepted:
+
+- A section the planner misjudges costs one refused dispatch before
+  it goes through `/compose:roadmap`.
+- `/conduct:orchestrate` loops only over ROADMAP.md, so directly
+  delivered sections run one `/conduct:next` at a time.
 
 ## Batch agent is a fan-out leaf §spec:batch-agent-leaf
 *Status: complete*
@@ -1415,7 +1757,8 @@ always writes a workflow ref that exists and matches.
 Installed plugins are copied into `~/.claude/plugins/cache/` and cannot
 read files outside their own directory — `../` into a sibling plugin fails.
 So the residual that several commands duplicate verbatim — the
-governance-root resolution algorithm — lives once under `fragments/` and is
+governance-root resolution algorithm and the architecture baseline
+(§spec:architecture-baseline) — lives once under `fragments/` and is
 assembled into each consuming skill file by a build step, with CI failing
 on any drift from a fresh assembly. Each cached plugin stays self-contained
 while the fragment keeps one source of truth. (The `§`-slug grammar is

@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.2.19](https://github.com/repentsinner/symphonize/compare/compose--v0.2.18...compose--v0.2.19) (2026-12-02)
+
+
+### Features
+
+* pay down debt inside the pipeline ([c5756c0](https://github.com/repentsinner/symphonize/commit/c5756c07ba4394f7bd3575faa2ad9f4a20640ca4))
+* pay down debt inside the pipeline ([a716125](https://github.com/repentsinner/symphonize/commit/a7161259e53d454a72d69ef072b9996739885fb5))
+
+## [0.2.18](https://github.com/repentsinner/symphonize/compare/compose--v0.2.17...compose--v0.2.18) (2026-12-02)
+
+
+### Features
+
+* separate architecture principles from the mechanisms that implement them ([98bd6ba](https://github.com/repentsinner/symphonize/commit/98bd6ba9c9b2108be1d15cd5d01054fc5140a018))
+* separate architecture principles from the mechanisms that implement them ([5a31922](https://github.com/repentsinner/symphonize/commit/5a31922186a0ed0aa4efadde79a4cc2341e2f233))
+
+## [0.2.17](https://github.com/repentsinner/symphonize/compare/compose--v0.2.16...compose--v0.2.17) (2026-12-02)
+
+
+### Features
+
+* hold every project to an architecture baseline ([#250](https://github.com/repentsinner/symphonize/issues/250)) ([fd2f8fb](https://github.com/repentsinner/symphonize/commit/fd2f8fb408d6dfba02e052f6a6ad00acc9cb7381))
+
+## [0.2.16](https://github.com/repentsinner/symphonize/compare/compose--v0.2.15...compose--v0.2.16) (2026-11-11)
+
+
+### Miscellaneous Chores
+
+* **compose:** Synchronize symphonize-plugins versions
+
 ## [0.2.15](https://github.com/repentsinner/symphonize/compare/compose--v0.2.14...compose--v0.2.15) (2026-11-11)
 
 
