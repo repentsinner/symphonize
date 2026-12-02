@@ -141,20 +141,13 @@ Governance-lint passes.
 
 ## Section delivery §road:section-delivery
 
-### Keep the section PR body current §road:section-pr-body
-
-`/conduct:next` rewrites the section PR's title and body after each batch,
-listing landed workstreams, gate results, the debt line and the open
-decisions. §spec:section-delivery
-
 ### Mark the section PR ready when its criteria pass §road:section-ready
 
 `/conduct:next` and `/conduct:orchestrate`
 (`plugins/conduct/skills/orchestrate/SKILL.md`) check the section's
 `**Verify:**` criteria after its last workstream, record the evidence, mark
 the PR ready for review, and move on to the next section, stacking on the
-section branch when the next section depends on it. Depends on
-§road:section-pr-body. §spec:section-delivery
+section branch when the next section depends on it. §spec:section-delivery
 
 **Verify:** In a test repository whose ROADMAP section holds two
 workstreams that land in separate batches, run `/conduct:next` twice.

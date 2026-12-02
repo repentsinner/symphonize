@@ -436,7 +436,7 @@ path.
    conventional branch from its HEAD. Push the branch (and any gate or
    ROADMAP commits) to origin. For a section's first batch, name the
    section branch now: `<type>/<section-slug>`, with the type of the
-   highest-impact commit in the batch (the order in step 5.9).
+   highest-impact commit in the batch (the order in step 5.10).
 9. **Land the batch.**
 
    **ROADMAP batch.** Fast-forward the section branch to the batch's
@@ -457,33 +457,87 @@ path.
    ```
 
    The PR targets the trunk, also for a stacked section, so it merges
-   on its own once the section it follows has merged. Its title is a
-   conventional commit carrying the type of the highest-impact commit in
-   the section, in the order `feat`, `fix`, `perf`, `refactor`,
-   `revert`, `build`, `ci`, `docs`, `test`, `style`, `chore`, with `!`
-   when any commit is breaking (§spec:release-automation-options). Its
-   body lists the workstreams landed, the batch's gate results, the
-   debt line, and the open decisions.
+   on its own once the section it follows has merged. Build its title
+   and body as step 10 describes.
 
    Then retire the batch branch: remove the gate worktree, delete the
    local branch, and delete it on origin
    (`git push origin --delete "$branch"`).
 
    **Spec target or repair batch.** Open a single PR from the batch
-   branch targeting `$trunk`. The body lists the `§spec:` slug it lands
-   and its observable behavior as a checklist (a repair batch: the
-   failing run it fixes), the gate results, the debt line, and the open
-   decisions.
-
-   The debt line counts the entries in each baseline file
-   `§spec:architecture` names, on `origin/$trunk` and on the branch, and
-   names the recorded gaps the batch closed: for example
-   "Debt: 31 → 29 baseline entries; closed 1 recorded gap". It reports
-   and does not gate; CI is the gate. Omit it when `§spec:architecture`
-   names no baseline. §spec:debt-reporting
+   branch targeting `$trunk`. Its title is a conventional commit, typed
+   as in step 10. The body lists the `§spec:` slug it lands and its
+   observable behavior as a checklist (a repair batch: the failing run
+   it fixes), the gate results, the debt line, and the open decisions,
+   in the shapes step 10 gives. Skip step 10.
 
    If `unattended`, do not wait for review. Otherwise ask the user to
    review.
+10. **Rewrite the section PR.** After every ROADMAP batch, rewrite the
+    section PR's title and body so the PR records the batch; the batch
+    has not landed until it does (§spec:section-delivery). The body is
+    the durable record of earlier batches, so read it first
+    (`gh pr view "$section_pr" --json body -q .body`), keep each earlier
+    batch's record, and add this one. Write the result with
+    `gh pr edit "$section_pr" --title "<title>" --body-file "<body file>"`.
+
+    **Title.** A conventional commit naming the section. Its type is
+    the highest-impact type among the section's commits
+    (`git log --no-merges --format=%B "origin/$trunk..origin/$section_branch"`),
+    in the order `feat`, `fix`, `perf`, `refactor`, `revert`, `build`,
+    `ci`, `docs`, `test`, `style`, `chore`. Add `!` when any commit is
+    breaking (a `!` after its type, or a `BREAKING CHANGE` footer). Use
+    the scope the commits share, and omit it when they differ. Release
+    automation reads this title as the squash subject
+    (§spec:release-automation-options).
+
+    **Body.** These parts, in this order:
+
+    ```markdown
+    <What the section delivers, in two or three sentences from its
+    §spec: section, and the §road: slug.>
+
+    Follows #<n>.   <!-- only for a stacked section -->
+
+    ## Open decisions
+
+    1. **Costly to undo:** <decision>. Recommendation: <action>, because <reason>.
+    2. <decision>. Recommendation: <action>, because <reason>.
+
+    ## Verify
+
+    - [ ] <each **Verify:** criterion of the section, unchecked until step 11>
+
+    ## Workstreams landed
+
+    - `§road:<slug>`: <heading> (batch <n>)
+
+    ## Batches
+
+    ### Batch <n>: `<batch branch>` (<first-sha>..<last-sha>)
+
+    - /simplify: <fixes applied, or skipped: doc-only diff>
+    - /security-review: <clean, findings fixed, or inline assessment>
+    - /code-review: <findings fixed>; <findings sent to open decisions>
+    - CI: <green, with the run URL or the command run>
+
+    Debt: <baseline counts on origin/$trunk and the section branch>
+    ```
+
+    The open decisions are one list for the whole section. Add the
+    findings step 5.5 sent there and the decisions the batch agent
+    reported, each with a recommendation (§req:unattended-judgement). A
+    change that is costly to undo, such as a data migration, a published
+    interface, or a deleted file, heads the list. Drop an earlier
+    decision only when a later batch settled it, and say how in that
+    batch's record. Write "None." when the list is empty.
+
+    The debt line counts the entries in each baseline file
+    `§spec:architecture` names, on `origin/$trunk` and on the section
+    branch, and names the recorded gaps the section closed: for example
+    "Debt: 31 → 29 baseline entries; closed 1 recorded gap". It reports
+    and does not gate; CI is the gate. Omit it when `§spec:architecture`
+    names no baseline. §spec:debt-reporting
 
 ## 6. Record progress
 
