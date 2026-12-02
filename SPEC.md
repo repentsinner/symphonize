@@ -1115,33 +1115,41 @@ updates ensures tests run against the shipped state.
 *Status: complete*
 
 The dispatch layer (`plugins/conduct/skills/next/SKILL.md`) runs review gates
-against the branch the batch agent returns, after the `/simplify` gate and
-before opening the PR: `/security-review` as a mandatory gate,
-`/review --comment` as a recommendation in the PR body. The gates run as
-Skills in the main session, which has a session loop — not in the batch agent,
-where a reporter Skill like `/security-review` can end the turn before delivery
-(§spec:batch-agent-leaf). A PR shall not open with known security findings.
+against the batch's diff, after the `/simplify` gate and before the batch
+lands, whether it lands on a section branch or in its own PR
+(§spec:section-delivery): `/security-review`, then `/code-review`, both
+mandatory. The gates run as Skills in the main session, which has a session
+loop — not in the batch agent, where a reporter Skill like `/security-review`
+can end the turn before delivery (§spec:batch-agent-leaf). A batch shall not
+land with known security findings. A `/code-review` finding the dispatch layer
+judges real is fixed before the batch lands; one it judges a false positive or
+a matter of taste goes to the open decisions of the PR the batch lands in,
+with the reason.
 
 **Why security is mandatory:** vulnerabilities in merged code are
 expensive to remediate and may ship before review. A local
 `/security-review` pass costs seconds and catches common issues
 mechanically.
 
-**Why code review is recommended, not mandatory:** `/review` runs
-parallel agents producing nuanced findings that benefit from human
-judgment. Gating on it would block unattended loops on false
-positives or require auto-dismissal — defeating the purpose.
+**Why code review is mandatory:** no person reads a batch on its own, so an
+advisory review would be a skipped review (§spec:section-delivery). Routing a
+disputed finding to the open decisions, in place of blocking on it, keeps an
+unattended loop moving and leaves the judgement visible to the person who
+reviews the PR.
+
+**Rejected alternative:** a recommendation line in the PR body. It relied on a
+person reading each batch's PR, which section delivery removes.
 
 ## Simplify gate §spec:simplify-gate
 *Status: complete*
 
 The dispatch layer (`plugins/conduct/skills/next/SKILL.md`) runs a mandatory
 `/simplify` gate against the branch the batch agent returns, before
-`/security-review` and before opening the PR. `/simplify` spawns parallel
+`/security-review` and before the batch lands. `/simplify` spawns parallel
 review agents for code reuse, quality, and efficiency and applies fixes.
-The gate runs as a Skill in the main session, alongside `/security-review` at the
-dispatch layer. `/simplify` is an actuator and would survive in the batch agent,
-but co-locating both gates keeps a single review locus where a reporter gate's
+The gate runs as a Skill in the main session, alongside `/security-review` and
+`/code-review` at the dispatch layer. `/simplify` is an actuator and would
+survive in the batch agent, but co-locating the gates keeps a single review locus where a reporter gate's
 turn-end is survivable and the harness-assumption surface is smallest
 (§spec:batch-agent-leaf). §req:quality-attributes
 
@@ -1175,9 +1183,8 @@ Spending the agent spawns on prose is noise. §req:quality-attributes
 
 **Rejected alternatives:**
 
-- **Recommended, not mandatory.** Matches `/review --comment`'s posture.
-  Rejected: recommended gates are silently skipped in unattended mode,
-  defeating the enforcement goal. Reuse violations are objective enough to
+- **Recommended, not mandatory.** Rejected: recommended gates are
+  silently skipped in unattended mode, defeating the enforcement goal. Reuse violations are objective enough to
   gate on.
 - **Iterate until clean.** Matches `/security-review`'s loop. Rejected:
   `/simplify` applies fixes, so subsequent iterations see a modified diff
@@ -1646,8 +1653,9 @@ Tradeoffs accepted:
 *Status: complete*
 
 The batch agent dispatched by `/conduct:next` returns a pushed branch; the
-dispatch layer runs the review gates (`/simplify`, then `/security-review`) in the
-main session and opens the PR. Gates do not run inside the batch agent. The
+dispatch layer runs the review gates (`/simplify`, `/security-review`, then
+`/code-review`) in the main session and lands the batch (§spec:section-delivery).
+Gates do not run inside the batch agent. The
 constraint is **turn survival**, not delegation capability: a *reporter* Skill —
 one whose deliverable is a findings report (`/security-review`, default
 `/code-review`) — intermittently ends the invoking agent's turn at completion, so
@@ -1675,7 +1683,8 @@ orchestrator of work, review, and delivery, not a thin selector.
   sub-agents. Its completion signal is a pushed branch and a status report, not a
   PR.
 - **Review gates run at the dispatch layer as Skills.** After the batch agent
-  returns, the dispatch layer runs `/simplify` then `/security-review` as Skills.
+  returns, the dispatch layer runs `/simplify`, `/security-review` and
+  `/code-review` as Skills.
   The main session has a session loop, so a Skill returns control rather than
   ending the turn, and the Skills run at full fidelity — `/simplify`'s own
   parallel review agents fan out. The reviewers are cold: they did not write the
@@ -1684,11 +1693,12 @@ orchestrator of work, review, and delivery, not a thin selector.
   runs the gates and applies fixes against the batch's branch in an isolated
   worktree, preserving worktree-only execution.
 - **Delivery runs at the dispatch layer.** Once the gates pass, the dispatch layer
-  re-runs CI, removes the shipped ROADMAP workstream, and opens the PR. Review
-  precedes PR creation, so "a PR shall not open with known security findings"
-  (`§spec:pre-pr-review-gates`) holds. Every batch ends in a reviewed PR or an
-  explicit failure — the `§spec:batch-delivery` guarantee, relocated to the
-  dispatch layer.
+  re-runs CI, removes the shipped ROADMAP workstream, and lands the batch: it
+  advances the section branch, or opens the PR for a spec target or repair
+  batch. Review precedes landing, so "a batch shall not land with known
+  security findings" (`§spec:pre-pr-review-gates`) holds. Every batch ends
+  landed or in an explicit failure — the `§spec:batch-delivery` guarantee,
+  relocated to the dispatch layer.
 
 ### Why the dispatch layer, not the batch agent
 
@@ -2476,8 +2486,10 @@ shared branching convention every agent inherits.
 ## Batch delivery §spec:batch-delivery
 *Status: complete*
 
-Every attempted batch ends in a reviewable PR or an explicit failure, never a
-silent no-op. A partial success that reads as completion is the worst failure
+Every attempted batch ends landed or in an explicit failure, never a silent
+no-op. A ROADMAP batch lands on its section branch, recorded in the section PR;
+a spec target or repair batch lands in its own reviewable PR
+(§spec:section-delivery). A partial success that reads as completion is the worst failure
 mode — the loop advances believing a PR exists, the ROADMAP keeps listing shipped
 work, and the gap surfaces only on a later manual check. Delivery is therefore a
 hard completion gate, owned by the dispatch layer. §req:success-criteria
@@ -2493,17 +2505,19 @@ now the *primary* delivery path, exercised every batch.
 ### Observable behavior
 
 - **Delivery is a hard completion gate.** `/conduct:next` does not report success
-  until a reviewed PR exists; a return without a PR URL is a failure, not a
+  until the batch has landed: for a ROADMAP batch, the section branch has advanced
+  to the batch's head and the section PR records the batch; for a spec target or
+  repair batch, a reviewed PR exists. Anything short of that is a failure, not a
   partial success. Removing the shipped workstream from ROADMAP.md is part of the
   same gate.
 - **The dispatch layer delivers.** The batch agent returns a pushed branch; the
   dispatch layer runs the review gates against it, re-runs CI, removes the shipped
-  ROADMAP workstream, and opens the PR. When the agent instead returns a failure
+  ROADMAP workstream, and lands the batch. When the agent instead returns a failure
   (no pushed branch), the dispatch layer adopts the worktree's committed work and
   delivers from it — the commits are the source of truth.
-- **Delivered branches use the conventional name.** A delivered branch follows
-  `<type>/<scope>-<slug>`, never the `worktree-agent-<id>` name the isolation
-  harness assigns to the worktree.
+- **Delivered branches use the conventional name.** A batch branch follows
+  `<type>/<scope>-<slug>` and a section branch `<type>/<section-slug>`, never the
+  `worktree-agent-<id>` name the isolation harness assigns to the worktree.
 
 ### Why recovery from commits, not resume
 

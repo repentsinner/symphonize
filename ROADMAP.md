@@ -141,21 +141,11 @@ Governance-lint passes.
 
 ## Section delivery §road:section-delivery
 
-### Land each batch on its section's branch §road:section-branch
-
-`/conduct:next` (`plugins/conduct/skills/next/SKILL.md`) and the batch
-agent protocol (`plugins/conduct/protocols/batch-agent.md`) build each
-ROADMAP batch from its section branch, open the section's draft PR on the
-first batch, gate each batch's diff with `/simplify`, `/security-review`,
-`/code-review` and CI, and fast-forward the section branch in place of
-opening a batch PR; §spec:batch-delivery and §spec:pre-pr-review-gates are
-updated to match. §spec:section-delivery
-
 ### Keep the section PR body current §road:section-pr-body
 
 `/conduct:next` rewrites the section PR's title and body after each batch,
 listing landed workstreams, gate results, the debt line and the open
-decisions. Depends on §road:section-branch. §spec:section-delivery
+decisions. §spec:section-delivery
 
 ### Mark the section PR ready when its criteria pass §road:section-ready
 

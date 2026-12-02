@@ -7,7 +7,9 @@ a complete path from internal logic through to a user-facing surface —
 and returns a pushed branch. The batch agent is a fan-out **leaf**: it
 spawns no sub-agents. It plans, implements, integrates, and verifies in
 its own turn, then hands a branch back to the dispatch layer, which runs
-the review gates and opens the PR (§spec:batch-agent-leaf).
+the review gates and lands the branch: a ROADMAP batch on its section's
+branch, a spec target or repair batch in its own PR
+(§spec:batch-agent-leaf, §spec:section-delivery).
 Project-agnostic — depends on projects following the SPEC.md/
 ROADMAP.md governance convention.
 
@@ -141,14 +143,43 @@ unchecked.
    repository this resolves to `main`.
 2. Re-run the isolation check (Prerequisite) now that `$trunk` is
    resolved. It also catches a dispatch whose trunk is not `main`.
-3. Discover the CI command. Read `.github/workflows/ci.yml` (or
+3. **Start the delivery branch at the base.** The dispatch layer passes
+   `$base`, the ref the batch builds from, and the refs to merge into it
+   (§spec:section-delivery):
+   - A ROADMAP batch in a section that already has a section branch
+     gets `origin/<section-branch>` as its base and `origin/$trunk` to
+     merge, plus the branch of a section it stacks on while that
+     section's PR is open.
+   - The first batch of a section gets `origin/$trunk`, or the branch of
+     the section it stacks on, and nothing to merge.
+   - A spec target or repair batch gets `origin/$trunk` and nothing to
+     merge.
+
+   When the dispatch layer passed no base, use `origin/$trunk`. Name the
+   delivery branch `<type>/<scope>-<slug>` after the batch's
+   workstreams; it differs from the section branch the dispatch layer
+   names. Re-check isolation, then create it:
+
+   ```sh
+   git switch -c "$delivery_branch" "$base"
+   git merge --no-edit "origin/$trunk"   # once per ref to merge
+   ```
+
+   Resolve a merge conflict by hand: read both sides, keep what each
+   contributes, and commit the merge. Never resolve it with
+   `checkout --ours/--theirs`. Record the merge commit's SHA: the
+   dispatch layer gates the batch's diff from it, so the trunk's changes
+   stay out of the review. A merge the batch cannot resolve is a
+   blocker; report it and push nothing.
+4. Discover the CI command. Read `.github/workflows/ci.yml` (or
    the workflow that runs on `pull_request`). Find the shell command
    in the analysis/test step (e.g. `bash tools/ci.sh`, `make ci`,
    `npm test`). Record it — this is the command you run in Phases
    3 and 4. If the workflow delegates to a script, use the script
    directly. If no CI workflow exists, fall back to whatever
    analysis/test commands the project rules specify.
-4. Record your worktree path, branch name, and CI command. After
+5. Record your worktree path, branch name, base, merge commit, and CI
+   command. After
    context compaction, re-read this file and the plan before
    continuing.
 
@@ -247,7 +278,7 @@ rationale.
 design intent survives, cut it. If the *why* disappears, keep it.
 <!-- /assembled:spec-compression -->
 
-The review gates (`/simplify`, `/security-review`) do **not** run in
+The review gates (`/simplify`, `/security-review`, `/code-review`) do **not** run in
 the batch agent. They run at the dispatch layer, against the branch
 this agent returns — a leaf cannot spawn the reviewer sub-agents the
 gates need, and a gate Skill would end this agent's turn before
@@ -258,8 +289,10 @@ there at full fidelity (§spec:batch-agent-leaf, §spec:simplify-gate,
 ## Phase 5: Deliver (return a pushed branch)
 
 The batch agent's completion signal is a **pushed branch and a status
-report** — not a PR. The dispatch layer runs the review gates and opens
-the PR (§spec:batch-agent-leaf).
+report** — not a PR. The dispatch layer runs the review gates, then
+fast-forwards the section branch to this branch, or opens the PR for a
+spec target or repair batch (§spec:batch-agent-leaf,
+§spec:section-delivery).
 
 1. Push the batch branch to origin under its **conventional name**
    (`<type>/<scope>-<slug>`, e.g. `feat/harden-batch-delivery`). Never
@@ -270,9 +303,13 @@ the PR (§spec:batch-agent-leaf).
    harness-assigned one.
 2. **Return the pushed branch name, your worktree path (`$top`), the
    workstream slug(s), and a status report as your final message.** The report records which
-   workstreams shipped, the CI result, and any gate-relevant context
-   the dispatch layer needs (for example, "doc-only batch — the simplify
-   gate skips"). This is the completion signal; the dispatch
+   workstreams shipped, the base the branch started from, the SHA of the
+   merge commit from Phase 2 when there is one, the CI result, and any
+   gate-relevant context the dispatch layer needs (for example,
+   "doc-only batch — the simplify gate skips"). Report a decision the
+   batch made that a person may want to revisit, with a recommendation;
+   the dispatch layer carries it into the PR's open decisions. This is
+   the completion signal; the dispatch
    layer gates and delivers from the branch.
 3. **If delivery cannot complete** — the push fails, or any blocker
    prevents returning a pushed branch — say so explicitly in your final
@@ -286,7 +323,7 @@ the PR (§spec:batch-agent-leaf).
 ### Why a branch, not a PR
 
 The batch agent is a leaf and cannot fan out, so it cannot run the
-review gates (`/simplify` spawns parallel reviewers; both gates need an
+review gates (`/simplify` spawns parallel reviewers; every gate needs an
 independent cold reviewer a self-review cannot supply) or survive a gate
 Skill (a Skill ends a sub-agent's turn, so any phase after it —
 including delivery — is unreachable). The dispatch layer runs in the
@@ -423,8 +460,10 @@ The batch agent owns the git work for the slice:
   unit of work per branch (the batch). Branch naming
   `<type>/<scope>-<slug>` matches the commit scope (e.g.
   `feat/buffer-aware-execution`), never the `worktree-agent-<id>` name
-  the isolation harness assigns. Create from `origin/$trunk` (the
-  resolved trunk, Phase 2); deliver under the conventional name
+  the isolation harness assigns. Create from the base the dispatch
+  layer passes (Phase 2): the section branch for a ROADMAP batch whose
+  section has one, `origin/$trunk` for a spec target, a repair batch,
+  or a section's first batch. Deliver under the conventional name
   (Phase 5).
 - One logical change per commit. If a commit message needs "and,"
   split it into two commits. Use conventional commits:
