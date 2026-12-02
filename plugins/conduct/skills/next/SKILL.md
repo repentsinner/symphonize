@@ -4,8 +4,11 @@ argument-hint: [§spec:slug | workstream]
 description: Execute roadmap workstreams, or land one spec section directly
 ---
 You are the orchestrator. You select the batch, dispatch a batch agent
-to implement it, then run the review gates and open the PR yourself
-(§spec:batch-agent-leaf). The batch agent is a fan-out leaf — it
+to implement it, then run the review gates and land the batch yourself
+(§spec:batch-agent-leaf). A ROADMAP batch lands on its section's branch,
+and one draft PR per section carries the section to the trunk; a spec
+target or repair batch opens its own PR (§spec:section-delivery). The
+batch agent is a fan-out leaf — it
 implements inline and returns a pushed branch; everything that needs to
 fan out or survive a Skill invocation runs here, in the main session,
 which has a session loop. Do all gate and delivery git work in an
@@ -86,7 +89,27 @@ Ensure local state is current before selecting work.
    (`git show "origin/$trunk:<governance-root-relative>/ROADMAP.md"`)
    — not the local working copy, which may be stale. For the repo
    root governance, this is `git show "origin/$trunk:ROADMAP.md"`.
-6. **Check that the trunk is green.** Read the conclusion of the
+6. **Find the open section PRs.** A ROADMAP section's batches land on
+   its section branch, named `<type>/<section-slug>` after the section's
+   `§road:` slug, and the trunk's ROADMAP.md still lists them until the
+   section PR merges (§spec:section-delivery). List the open PRs:
+
+   ```sh
+   gh pr list --state open --author @me --json number,headRefName,isDraft,url
+   ```
+
+   A section has a section branch when an open PR's head ends in
+   `/<section-slug>`. For each such section, read its ROADMAP entry from
+   `git show "origin/<section-branch>:<governance-root-relative>/ROADMAP.md"`
+   instead of the trunk's copy: that copy lists the workstreams still to
+   land. A section is in one of three states:
+   - **Not started:** no section branch.
+   - **In flight:** the section branch's ROADMAP.md still holds some of
+     the section's workstreams.
+   - **Awaiting review:** the section branch's ROADMAP.md holds none of
+     them. Every workstream landed, and the PR waits for a person (ready
+     for review) or for a criterion nobody could check (still a draft).
+7. **Check that the trunk is green.** Read the conclusion of the
    latest completed run of the CI workflow (the one
    `.github/workflows/ci.yml` defines, or the workflow that runs on
    `pull_request`) on `$trunk` through the Actions API:
@@ -120,7 +143,7 @@ Check if `--unattended` was passed as an argument. If present, set
 If `unattended`, read `.symphonize-progress.local.md` at the
 governance root (if it exists) to get the list of workstreams
 already attempted this loop. Also run
-`gh pr list --state open --author @me --json headRefBranch,title,url`
+`gh pr list --state open --author @me --json headRefName,title,url`
 to cross-check.
 
 ## 3. Select workstream target (chain-preferring)
@@ -134,7 +157,7 @@ heading carries the slug, report it and stop. If its status is
 skip 3.1–3.7: the target is the section. Continue to section 4.
 
 If `$1` is provided otherwise, use it. Otherwise, using the ROADMAP.md content
-from step 1.5, select workstreams by building dependency chains that
+from steps 1.5 and 1.6, select workstreams by building dependency chains that
 reach the user-facing surface. §spec:vertical-first-batch-selection
 
 ### 3.1 Identify the active section
@@ -145,6 +168,14 @@ satisfied. "External dependencies" are dependencies on workstreams
 in *other* sections — these must already be completed (absent from
 ROADMAP.md). Dependencies on workstreams *within the same section*
 are resolved during chain building (step 3.3), not here.
+
+A section's workstreams are the ones its own copy of ROADMAP.md lists
+(step 1.6): the section branch's for a section in flight, the trunk's
+for one not started. Skip a section awaiting review; it has nothing left
+to dispatch. A workstream in a section awaiting review counts as
+completed for a dependent in another section, and that dependent's
+section **stacks** on it: it builds from the awaited section's branch
+(section 4). A dependency on a section still in flight is unmet.
 
 Cross-reference `.symphonize-progress.local.md` to exclude
 workstreams already attempted this loop.
@@ -223,8 +254,8 @@ A smaller batch within one section is better than a larger batch
 spanning unrelated sections.
 
 **When to advance sections:** only when every workstream in the
-active section is either completed (removed from ROADMAP.md),
-attempted this loop (in progress file), or blocked on an
+active section is either completed (removed from the section's copy of
+ROADMAP.md), attempted this loop (in progress file), or blocked on an
 un-attempted workstream in another section. In the blocked case,
 switch to the section containing the blocker.
 
@@ -238,6 +269,28 @@ review" and stop. If `unattended`, also output:
 
 ## 4. Dispatch
 
+### 4.1 Resolve the base
+
+Every batch builds from a base ref, and the batch agent merges named
+refs into its branch before it starts (§spec:section-delivery):
+
+| Batch | `$base` | Refs to merge |
+| --- | --- | --- |
+| Spec target or repair batch | `origin/$trunk` | none |
+| First batch of a section | `origin/$trunk` | none |
+| First batch of a stacked section | `origin/<awaited-section-branch>` | none |
+| Later batch of a section | `origin/<section-branch>` | `origin/$trunk`, plus the awaited section's branch while its PR is open |
+
+A section **stacks** when step 3.1 counted one of its dependencies as
+completed because it sits in a section awaiting review. Merging the trunk,
+instead of rebasing onto it, keeps the commits the draft PR already shows.
+
+For a ROADMAP batch, record `$section_slug` (the section's `§road:`
+slug) and `$section_branch`: the existing section branch from step 1.6,
+or none for a section's first batch, which names it in step 5.8.
+
+### 4.2 Spawn the batch agent
+
 Read the batch agent protocol at
 `${CLAUDE_PLUGIN_ROOT}/protocols/batch-agent.md`.
 
@@ -245,9 +298,11 @@ Spawn a single Agent with `isolation: "worktree"` and pass it:
 - The full contents of the batch agent protocol you just read
 - The conduct plugin root: `${CLAUDE_PLUGIN_ROOT}` (so the
   batch agent can read `protocols/batch-agent.md`)
-- The resolved integration trunk `$trunk` (step 1.4) — the branch
-  the batch lands on; the agent cuts its branch from `origin/$trunk`
-  and targets the PR there
+- The resolved integration trunk `$trunk` (step 1.4)
+- The base `$base` and the refs to merge (step 4.1); the agent starts
+  its branch at `$base` and merges each ref before it starts work
+- For a ROADMAP batch, `$section_branch` when it exists, so the agent
+  names its own branch differently
 - The workstream target(s) selected in step 3; for a spec target,
   the slug and the instruction "Land this SPEC.md section directly as
   one batch"; for a repair batch, "restore a green trunk" with the
@@ -272,16 +327,22 @@ Pass the lock path `$lock` too. The batch agent records its worktree in
 the lock once it confirms isolation, which is what lets a later run tell
 a live lock from a stale one.
 
-Wait for the agent to complete. It returns a pushed branch name and a
-status report, not a PR.
+Wait for the agent to complete. It returns a pushed branch name, the
+base it started from, the SHA of its merge commit when it merged refs,
+and a status report, not a PR.
 
-## 5. Gate and deliver (primary path)
+## 5. Gate and land (primary path)
 
 The batch agent returns a pushed branch; the orchestrator runs the
-review gates against it and opens the PR. Delivery is a **hard
-completion gate**: `/next` does not report success until a reviewed PR
-exists. A batch that ends without a PR URL is a failure, not a partial
-success. §spec:batch-agent-leaf §spec:batch-delivery
+review gates against it and lands it. Landing is a **hard completion
+gate** (§spec:batch-agent-leaf, §spec:batch-delivery):
+
+- A ROADMAP batch has landed when the section branch has advanced to
+  the batch's head and the section PR records the batch.
+- A spec target or repair batch has landed when its reviewed PR exists.
+
+`/next` does not report success before that. A batch that ends short of
+it is a failure, not a partial success.
 
 Run every step below in an **isolated worktree** on the returned branch,
 never in the user's main checkout, because gates may mutate files. When
@@ -324,15 +385,21 @@ path.
    With the tree clean, name the conventional branch at its HEAD
    (`git -C "$agent_wt" switch -c "$branch"` when it is still on the
    harness branch), push it, and continue as above.
-2. **Verify there is work to deliver.** Confirm the branch has commits
-   ahead of `origin/$trunk`
-   (`git -C <worktree> log --oneline "origin/$trunk..HEAD"`). If it has
-   none, there is nothing to deliver — report the failure to the user
-   and stop; do not open an empty PR.
+2. **Verify there is work to land.** Set the gate base: the agent's
+   merge commit when it reported one, otherwise `$base`. Every gate
+   reviews the batch's diff from it (`git diff "$gate_base"..HEAD`),
+   which keeps the merged trunk's changes out of the review. When the
+   agent reports it resolved a merge conflict, each gate also reviews
+   the merge's combined diff (`git show --cc <merge-sha>`): the
+   resolution is the one change in the merge the batch wrote. Confirm the
+   branch has commits after it
+   (`git -C <worktree> log --oneline "$gate_base..HEAD"`). If it has
+   none, there is nothing to land — report the failure to the user and
+   stop; do not open an empty PR.
 3. **Run the simplify gate.** Unless every changed path is a non-source
    file (markdown, YAML, or governance documents — SPEC.md, ROADMAP.md,
    REQUIREMENTS.md, CHANGELOG.md), run the `/simplify` Skill against the
-   branch's diff and apply its fixes. Run it once — simplify is an
+   batch's diff and apply its fixes. Run it once — simplify is an
    actuator; iterating risks re-refactoring its own output. If a fix
    contradicts a deliberate design choice the batch agent made
    (intentional inlining, duplication for independence, readability over
@@ -346,50 +413,173 @@ path.
    Record a skip in the result when the diff is doc-only.
    §spec:simplify-gate
 4. **Run the security gate.** Run the `/security-review` Skill against
-   the branch's diff and resolve every reported finding; re-review until
+   the batch's diff and resolve every reported finding; re-review until
    clean. For a diff that is entirely non-executable text with no attack
    surface, a brief inline assessment suffices in place of the Skill;
-   record that judgement. A PR shall not open with known security
+   record that judgement. A batch shall not land with known security
    findings. §spec:pre-pr-review-gates
-5. **Re-run CI** (the command from `.github/workflows/ci.yml`) after the
+5. **Run the code-review gate.** Run the `/code-review` Skill against the
+   batch's diff, without `--comment`: no PR shows the batch on its own.
+   Judge each finding. Fix a real one in a commit and review again. Send
+   a finding you judge a false positive, or a matter of taste, to the
+   open decisions of the PR the batch lands in, with your reason and a
+   recommendation (§spec:section-delivery). Record the count of each in
+   the result.
+6. **Re-run CI** (the command from `.github/workflows/ci.yml`) after the
    gates settle. Do not push until it passes; fix or report blockers.
-6. **Remove the shipped ROADMAP workstream(s)** for this batch from
+   The section branch advances only on a green build, so its head stays
+   green.
+7. **Remove the shipped ROADMAP workstream(s)** for this batch from
    ROADMAP.md, if the agent did not already, and commit that change.
    For a spec target, confirm instead that the section's status line
    reads `complete`, and set it if the agent did not.
-7. **Confirm the conventional branch.** The delivered branch follows
+8. **Confirm the conventional branch and push.** The batch branch follows
    `<type>/<scope>-<slug>`; never push the `worktree-agent-<id>` name.
    If the checked-out branch is the harness-assigned one, create the
    conventional branch from its HEAD. Push the branch (and any gate or
-   ROADMAP commits) to origin.
-8. **Open the PR.** Single PR targeting `$trunk`, body listing each
-   shipped workstream (or, for a spec target, the `§spec:` slug it
-   lands and its observable behavior as a checklist), one debt line,
-   and:
+   ROADMAP commits) to origin. For a section's first batch, name the
+   section branch now: `<type>/<section-slug>`, with the type of the
+   highest-impact commit in the batch (the order in step 5.10).
+9. **Land the batch.**
 
-   ```text
-   > Run /review --comment to post code-quality findings as PR comments.
+   **ROADMAP batch.** Fast-forward the section branch to the batch's
+   head, creating it on the first batch:
+
+   ```sh
+   git -C "$gate_wt" push origin "HEAD:refs/heads/$section_branch"
    ```
 
-   The debt line counts the entries in each baseline file
-   `§spec:architecture` names, on `origin/$trunk` and on the branch, and
-   names the recorded gaps the batch closed: for example
-   "Debt: 31 → 29 baseline entries; closed 1 recorded gap". It reports
-   and does not gate; CI is the gate. Omit it when `§spec:architecture`
-   names no baseline. §spec:debt-reporting
+   The push is a fast-forward because the batch started at the section
+   branch's head. When origin rejects it, the section branch moved under
+   the batch: stop and report it, and never force the push. On the
+   section's first batch, open the section's draft PR:
 
-   If `unattended`, do not wait for review. Otherwise ask the user to
-   review.
+   ```sh
+   gh pr create --draft --base "$trunk" --head "$section_branch" \
+     --title "<title>" --body-file "<body file>"
+   ```
+
+   The PR targets the trunk, also for a stacked section, so it merges
+   on its own once the section it follows has merged. Build its title
+   and body as step 10 describes.
+
+   The batch branch stays until section 6 retires it, after the section
+   PR records the batch.
+
+   **Spec target or repair batch.** Open a single PR from the batch
+   branch targeting `$trunk`. Its title is a conventional commit, typed
+   as in step 10. The body lists the `§spec:` slug it lands and its
+   observable behavior as a checklist (a repair batch: the failing run
+   it fixes), the gate results, the debt line, and the open decisions,
+   in the shapes step 10 gives. Skip steps 10 and 11. If `unattended`,
+   do not wait for review; otherwise ask the user to review.
+10. **Rewrite the section PR.** After every ROADMAP batch, rewrite the
+    section PR's title and body so the PR records the batch; the batch
+    has not landed until it does (§spec:section-delivery). The body is
+    the durable record of earlier batches, so read it first
+    (`gh pr view "$section_pr" --json body -q .body`), keep each earlier
+    batch's record, and add this one. Write the result with
+    `gh pr edit "$section_pr" --title "<title>" --body-file "<body file>"`.
+
+    **Title.** A conventional commit naming the section. Its type is
+    the highest-impact type among the section's commits
+    (`git log --no-merges --format=%B "origin/$trunk..origin/$section_branch"`),
+    in the order `feat`, `fix`, `perf`, `refactor`, `revert`, `build`,
+    `ci`, `docs`, `test`, `style`, `chore`. Add `!` when any commit is
+    breaking (a `!` after its type, or a `BREAKING CHANGE` footer). Use
+    the scope the commits share, and omit it when they differ. Release
+    automation reads this title as the squash subject
+    (§spec:release-automation-options).
+
+    **Body.** These parts, in this order:
+
+    ```markdown
+    <What the section delivers, in two or three sentences from its
+    §spec: section, and the §road: slug.>
+
+    Follows #<n>.   <!-- only for a stacked section -->
+
+    ## Open decisions
+
+    1. **Costly to undo:** <decision>. Recommendation: <action>, because <reason>.
+    2. <decision>. Recommendation: <action>, because <reason>.
+
+    ## Verify
+
+    - [ ] <each **Verify:** criterion of the section, unchecked until step 11>
+
+    ## Workstreams landed
+
+    - `§road:<slug>`: <heading> (batch <n>)
+
+    ## Batches
+
+    ### Batch <n>: `<batch branch>` (<first-sha>..<last-sha>)
+
+    - /simplify: <fixes applied, or skipped: doc-only diff>
+    - /security-review: <clean, findings fixed, or inline assessment>
+    - /code-review: <findings fixed>; <findings sent to open decisions>
+    - CI: <green, with the run URL or the command run>
+
+    Debt: <baseline counts on origin/$trunk and the section branch>
+    ```
+
+    The open decisions are one list for the whole section. Add the
+    findings step 5.5 sent there and the decisions the batch agent
+    reported, each with a recommendation (§req:unattended-judgement). A
+    change that is costly to undo, such as a data migration, a published
+    interface, or a deleted file, heads the list. Drop an earlier
+    decision only when a later batch settled it, and say how in that
+    batch's record. Write "None." when the list is empty.
+
+    The debt line counts the entries in each baseline file
+    `§spec:architecture` names, on `origin/$trunk` and on the section
+    branch, and names the recorded gaps the section closed: for example
+    "Debt: 31 → 29 baseline entries; closed 1 recorded gap". It reports
+    and does not gate; CI is the gate. Omit it when `§spec:architecture`
+    names no baseline. §spec:debt-reporting
+
+11. **Mark the section ready when its criteria pass.** When the section
+    branch's ROADMAP.md holds none of the section's workstreams, this
+    batch landed the section's last one (§spec:section-delivery). Its
+    `**Verify:**` criteria are in the trunk's ROADMAP.md, which still
+    lists the section; when the section has none, use the observable
+    behavior of the `§spec:` sections its workstreams cite.
+
+    Check each criterion against the running system, in a worktree of
+    `origin/$section_branch` named after the branch; rewrite the lock's
+    `worktree:` line with its path. Record the evidence
+    in the body's Verify list: tick the item and add the command or
+    action and the line of output that shows the result. A criterion
+    you cannot check, such as one that needs hardware, credentials, or
+    a person's judgement, stays unticked with the reason.
+
+    - **Every criterion ticked:** run `gh pr ready "$section_pr"` and
+      report "Section `§road:<slug>` ready for review: <URL>".
+    - **Any criterion unticked:** leave the PR a draft and report
+      "Section `§road:<slug>` landed; PR stays a draft with <n>
+      criteria unchecked: <URL>".
+
+    Either way the section now awaits review, and the next run moves on
+    to the next section it can start (step 3.1). A section that depends
+    on this one stacks on its branch. If `unattended`, do not wait for
+    review; otherwise ask the user to review the section PR. A person
+    reviews once per section, so no earlier batch asks.
 
 ## 6. Record progress
 
-Once the PR exists:
+Once the batch has landed:
 - Append a line to `.symphonize-progress.local.md` at the governance
-  root: `- <workstream-slug>: <PR-URL>` (for a spec target, the
-  `§spec:` slug)
+  root: `- <workstream-slug>: <PR-URL>` (the section PR for a ROADMAP
+  batch; for a spec target, the `§spec:` slug)
 - Create the file if it doesn't exist.
+- For a ROADMAP batch, retire the batch branch: remove its gate
+  worktree and delete the branch locally and on origin
+  (`git push origin --delete "$branch"`). Skip the deletion when
+  `$branch` equals `$section_branch`, because the section branch
+  carries the section PR.
 
 Remove the lock (step 1.0). Relay the result (PR URL, errors, or status)
-to the user. If the batch
+to the user, including step 5.11's report when the section finished. If the batch
 agent stalled before pushing and the orchestrator recovered from its
 worktree, note that.

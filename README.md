@@ -149,8 +149,10 @@ Symphonize is opinionated and works poorly without these (§req:constraints):
   worktrees and pruned by `/conduct:clean`.
 - **An authenticated `gh` CLI**, which is how push and PR creation happen.
 
-Execution follows suit: every batch ends in one reviewable PR or an
-explicit failure, never a silent no-op (§spec:batch-delivery).
+Execution follows suit: every batch lands on its ROADMAP section's branch
+or ends in an explicit failure, never a silent no-op, and one PR per section
+carries the finished feature to the trunk (§spec:batch-delivery,
+§spec:section-delivery).
 
 ## API
 

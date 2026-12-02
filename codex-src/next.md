@@ -1,8 +1,10 @@
 ## Purpose
 
-Execute the next unblocked ROADMAP workstream and deliver one reviewable PR.
-The PR is the completion gate (§spec:batch-delivery). If delivery fails,
-report the error and keep the worktree for recovery.
+Execute the next unblocked ROADMAP workstream and land it on its section's
+branch, where one draft PR per ROADMAP section collects the section's batches
+(§spec:section-delivery). Landing is the completion gate
+(§spec:batch-delivery). If delivery fails, report the error and keep the
+worktree for recovery.
 
 ## 1. Resolve context
 
@@ -27,15 +29,21 @@ report the error and keep the worktree for recovery.
 
 ## 2. Select work
 
-Read the active ROADMAP section. Select the next unattempted workstream whose
+Find each section's branch: an open PR whose head ends in `/<section-slug>`
+after the section's `§road:` slug. For a section with one, read ROADMAP.md
+from that branch, which lists the workstreams still to land; skip a section
+whose branch lists none, because it awaits review. Read the active ROADMAP
+section. Select the next unattempted workstream whose
 requirements are satisfied. If the user named a target, select it if it is
 ready. Use the same vertical-slice and dependency rules in the roadmap.
 If no ready work remains, report the blocker and stop.
 
 ## 3. Work in an isolated checkout
 
-Create a linked git worktree from `origin/<trunk>` and a conventional branch
-`<type>/<scope>-<slug>`. Name the worktree after its branch, with `/`
+Create a linked git worktree and a conventional branch
+`<type>/<scope>-<slug>` from the section branch when it exists, then merge
+`origin/<trunk>` into it and resolve any conflict by hand. Without a section
+branch, start from `origin/<trunk>`. Name the worktree after its branch, with `/`
 replaced by `-`, at a path outside the user's main checkout.
 If Codex subagents are available, delegate implementation to one subagent in
 that worktree. Give it the selected workstream, governance context, and the
@@ -50,20 +58,31 @@ agent stops or fails. Do not mark the workstream complete on agent return.
 
 ## 4. Review and deliver
 
-Operate in the linked worktree. Confirm the branch is ahead of
-`origin/<trunk>` and inspect its diff. For source changes, do one focused
-simplification review. Do a security review of the diff and resolve findings.
-Use available Codex review skills if present; otherwise perform the reviews
-in this session. Run the relevant CI checks again after fixes.
+Operate in the linked worktree. Confirm the branch has commits after its
+merge commit or base, and inspect that diff. For source changes, do one
+focused simplification review. Do a security review and a code review of the
+diff. Fix every security finding and every code-review finding you judge
+real; record a code-review finding you judge a false positive as an open
+decision with the reason. Use available Codex review skills if present;
+otherwise perform the reviews in this session. Run the relevant CI checks
+again after fixes.
 
-Remove the shipped workstream from ROADMAP.md and commit that change. Push the
-conventional branch, then open one PR against the resolved trunk. Include the
-shipped workstream and how to verify it. Do not report success without a PR
-URL. If push or PR creation fails, report the failure and worktree path.
+Remove the shipped workstream from ROADMAP.md and commit that change. Push
+the batch's head to the section branch as a fast-forward, never forced,
+creating `<type>/<section-slug>` on the section's first batch with a draft PR
+against the resolved trunk. Delete the batch branch. Rewrite the section PR's
+title as a conventional commit typed by the section's highest-impact commit,
+and its body: open decisions with recommendations, costly-to-undo first; the
+section's Verify criteria; the workstreams landed; each batch's review and CI
+results. After the section's last workstream, check each Verify criterion,
+record the evidence, and mark the PR ready only when every criterion passed.
+Do not report success until the section branch advanced and the PR records
+the batch. If the push or PR update fails, report the failure and worktree
+path.
 
 ## 5. Record result
 
-After the PR exists, append `- <workstream-slug>: <PR-URL>` to
+After the batch lands, append `- <workstream-slug>: <PR-URL>` to
 `.symphonize-progress.local.md` at the governance root. Report the PR URL,
 verification results, and any skipped gate. Keep the worktree until the
 branch has been delivered and its state is safe to clean.
