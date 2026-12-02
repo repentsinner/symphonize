@@ -105,7 +105,11 @@ execution forfeits no available parallelism.
 For each workstream, in the dependency order set in Phase 1:
 
 1. Implement it following the project's standard workflow — test-first
-   for code tasks, change-then-verify for operational tasks.
+   for code tasks, change-then-verify for operational tasks. New code
+   meets the architecture baseline (see "Architecture baseline" below)
+   and fits the ports and entry points `§spec:architecture` names. When
+   the workstream needs a port or entry point the section lacks, add it
+   to the section in the same branch.
 2. Commit with one conventional-commit message
    (`<type>(<scope>): <description>`). One logical change per commit;
    if a message needs "and," split it.
@@ -127,8 +131,15 @@ When all workstreams are implemented:
    command covers formatting, analysis, tests, and any other
    project-specific gates in one pass. Do not push until it
    passes.
-2. Check for DDD/Clean Architecture compliance if the project
-   requires it.
+2. **Check the architecture baseline.** Read the batch's diff against
+   the baseline below and `§spec:architecture`. Move I/O out of domain
+   logic, replace untyped data crossing a port with a domain type, and
+   remove module-level state and stored copies of derived state. When
+   CI runs a dependency checker, a passing CI command already covers
+   rule 6; otherwise check the import direction by reading the diff.
+   Code that was already in violation before the batch stays in
+   `§spec:architecture`'s list of gaps; fix it here only in files the
+   batch already touches.
 3. Review lints and static analysis — tighten where appropriate.
 4. **Verify vertical integration.** For each ROADMAP section in
    the batch, check for `**Verify:**` criteria written by
@@ -248,6 +259,45 @@ resume of a stalled sub-agent is not assumable (§spec:batch-delivery).
 - **Durable state.** ROADMAP.md and batch-agent.md survive
   compaction via Context Protection. Don't rely on conversation
   memory for execution state.
+
+## Architecture baseline
+
+<!-- assembled:architecture-baseline -->
+The architecture baseline applies to every project from its first
+commit, whatever its expected size. Each rule costs a few lines when
+code is written and a refactor when it is retrofitted, so none of them
+waits for a scaling trigger.
+
+1. **Functional core, imperative shell.** Domain logic is pure
+   functions over domain types. I/O, time, randomness, and process
+   state live in a thin shell that calls the core.
+2. **Ports at every I/O boundary.** The core reaches hardware, the
+   network, a database, the filesystem, the clock, or a vendor SDK
+   through an interface it owns. An adapter implements the interface,
+   and tests substitute a fake adapter.
+3. **Typed domain models.** Each domain concept has a named type
+   (record, dataclass, struct). Untyped maps, tuples, and raw wire
+   strings stop at the adapter.
+4. **One composition root.** The entry point constructs every
+   dependency and passes it in. Modules hold no mutable state at
+   import time, and code reaches no singleton through an import.
+5. **One source of truth per fact.** Derived values are computed from
+   source state, memoized where the computation is expensive. A copy
+   of derived state kept in sync by hand is a defect.
+6. **Dependencies point inward.** Adapters and entry points import the
+   core; the core imports neither. Where the language has a dependency
+   checker (import-linter for Python, dependency-cruiser for
+   TypeScript), a contract in CI enforces the direction.
+
+The baseline is a floor. Bounded contexts, aggregates, domain events,
+CQRS, and event sourcing sit above it: adopt one only when a spec
+section names the constraint that requires it.
+
+A port at an I/O boundary, a domain type, and a composition root are
+baseline structure, so "no speculative abstraction" does not remove
+them. An interface with one implementation and no I/O behind it is
+still speculative.
+<!-- /assembled:architecture-baseline -->
 
 ## Branching and commits
 
