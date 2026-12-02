@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Loop /conduct:next over ROADMAP.md until the section is attempted
+description: Loop /conduct:next over ROADMAP.md section by section until nothing can start
 ---
 The governance root is determined by the current working directory
 when this command is invoked. `/conduct:next` resolves the governance
@@ -33,8 +33,14 @@ Run `/conduct:clean --lite` before starting the loop.
 Run `/goal` with this condition:
 
 ```text
-Run /conduct:next --unattended to execute the next unblocked workstreams in the active ROADMAP.md section, depth-first. This goal is met when /conduct:next reports that all unblocked workstreams in the active section have been attempted and the section is blocked on review, or that ROADMAP.md holds no remaining workstreams, or that the trunk is red and blocked on a repair PR. Stop after 20 turns if neither has been reported.
+Run /conduct:next --unattended to execute the next unblocked workstreams in ROADMAP.md, depth-first, one section at a time. When /conduct:next reports that a section's PR is ready for review, or that a section landed with its PR left a draft, keep going: the next run starts the next section it can. This goal is met when /conduct:next reports that all unblocked workstreams have been attempted and the work is blocked on review, or that ROADMAP.md holds no remaining workstreams, or that the trunk is red and blocked on a repair PR. Stop after 20 turns if none has been reported.
 ```
+
+Each section's batches land on the section's branch, and one draft PR
+per section collects them (§spec:section-delivery). `/conduct:next`
+keeps dispatching into a section until it marks the section's PR ready
+for review, then moves to the next section it can start. A section that
+depends on one awaiting review stacks on that section's branch.
 
 `/goal <condition>` sets the goal and starts the first turn — no
 separate prompt follows it.
@@ -47,8 +53,9 @@ and reads no files. The condition therefore keys on what
 
 - `/goal` with no arguments reports the condition, elapsed time, turns
   evaluated, token spend, and the evaluator's most recent reason.
-- The goal clears itself once the condition is met, leaving the active
-  ROADMAP section blocked on review with one PR per executed batch.
+- The goal clears itself once the condition is met, leaving one PR per
+  section the loop worked on: ready for review when every `**Verify:**`
+  criterion passed, otherwise a draft that names the unchecked ones.
 - To end the loop early, run `/goal clear`. `/clear` also removes it.
 
 Non-interactive equivalent: `claude -p "/goal <condition>"` runs the

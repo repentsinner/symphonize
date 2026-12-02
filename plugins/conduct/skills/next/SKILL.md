@@ -469,10 +469,8 @@ path.
    as in step 10. The body lists the `§spec:` slug it lands and its
    observable behavior as a checklist (a repair batch: the failing run
    it fixes), the gate results, the debt line, and the open decisions,
-   in the shapes step 10 gives. Skip step 10.
-
-   If `unattended`, do not wait for review. Otherwise ask the user to
-   review.
+   in the shapes step 10 gives. Skip steps 10 and 11. If `unattended`,
+   do not wait for review; otherwise ask the user to review.
 10. **Rewrite the section PR.** After every ROADMAP batch, rewrite the
     section PR's title and body so the PR records the batch; the batch
     has not landed until it does (§spec:section-delivery). The body is
@@ -539,6 +537,32 @@ path.
     and does not gate; CI is the gate. Omit it when `§spec:architecture`
     names no baseline. §spec:debt-reporting
 
+11. **Mark the section ready when its criteria pass.** When the section
+    branch's ROADMAP.md holds none of the section's workstreams, this
+    batch landed the section's last one (§spec:section-delivery). Its
+    `**Verify:**` criteria are in the trunk's ROADMAP.md, which still
+    lists the section; when the section has none, use the observable
+    behavior of the `§spec:` sections its workstreams cite.
+
+    Check each criterion against the running system, in a worktree of
+    `origin/$section_branch` named after the branch. Record the evidence
+    in the body's Verify list: tick the item and add the command or
+    action and the line of output that shows the result. A criterion
+    you cannot check, such as one that needs hardware, credentials, or
+    a person's judgement, stays unticked with the reason.
+
+    - **Every criterion ticked:** run `gh pr ready "$section_pr"` and
+      report "Section `§road:<slug>` ready for review: <URL>".
+    - **Any criterion unticked:** leave the PR a draft and report
+      "Section `§road:<slug>` landed; PR stays a draft with <n>
+      criteria unchecked: <URL>".
+
+    Either way the section now awaits review, and the next run moves on
+    to the next section it can start (step 3.1). A section that depends
+    on this one stacks on its branch. If `unattended`, do not wait for
+    review; otherwise ask the user to review the section PR. A person
+    reviews once per section, so no earlier batch asks.
+
 ## 6. Record progress
 
 Once the batch has landed:
@@ -548,6 +572,6 @@ Once the batch has landed:
 - Create the file if it doesn't exist.
 
 Remove the lock (step 1.0). Relay the result (PR URL, errors, or status)
-to the user. If the batch
+to the user, including step 5.11's report when the section finished. If the batch
 agent stalled before pushing and the orchestrator recovered from its
 worktree, note that.
