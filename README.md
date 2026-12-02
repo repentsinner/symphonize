@@ -79,7 +79,7 @@ Each command resolves under its plugin namespace.
 | `/compose:roadmap [section]` | Break sections into thin vertical slices |
 | `/compose:triage [issue]` | Route a GitHub issue to the right file |
 | `/compose:review [PR]` | Correctness and taste — does it meet its spec |
-| `/conduct:next [target]` | Execute the next unblocked workstreams |
+| `/conduct:next [target]` | Execute the next unblocked workstreams, or land one spec section (`§spec:slug`) as a PR |
 | `/conduct:orchestrate` | Loop `/conduct:next` unattended |
 | `/conduct:review [PR]` | Integration — conflicts, local checkout, testing |
 | `/conduct:clean [--lite\|--full]` | Clean up after batch execution |

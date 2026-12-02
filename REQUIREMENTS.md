@@ -103,7 +103,8 @@ ceremony for every change.
 **Auditability:** A reader with no conversation history can
 reconstruct the project's design intent from the governance docs.
 Every spec section traces to a requirement; every workstream traces
-to a spec section; every PR traces to a workstream.
+to a spec section; every PR traces to a workstream, or to the spec
+section it lands when that section ships as one PR.
 
 **Safety (future):** When triage becomes automated (GitHub Action),
 issue bodies are untrusted input. The system shall not leak secrets,

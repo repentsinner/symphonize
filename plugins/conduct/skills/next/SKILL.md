@@ -1,7 +1,7 @@
 ---
 name: next
-argument-hint: [task or workstream]
-description: Execute roadmap workstreams
+argument-hint: [§spec:slug | workstream]
+description: Execute roadmap workstreams, or land one spec section directly
 ---
 You are the orchestrator. You select the batch, dispatch a batch agent
 to implement it, then run the review gates and open the PR yourself
@@ -93,7 +93,15 @@ to cross-check.
 
 ## 3. Select workstream target (chain-preferring)
 
-If `$1` is provided, use it. Otherwise, using the ROADMAP.md content
+**Spec target.** If `$1` is a spec slug (`§spec:<slug>`, or
+`spec:<slug>`), the batch lands that SPEC.md section directly, with no
+ROADMAP workstream (§spec:direct-spec-delivery). Read the section from
+`origin/$trunk`'s SPEC.md at the governance root. If no `##` or `###`
+heading carries the slug, report it and stop. If its status is
+`complete`, report that there is nothing to land and stop. Otherwise
+skip 3.1–3.7: the target is the section. Continue to section 4.
+
+If `$1` is provided otherwise, use it. Otherwise, using the ROADMAP.md content
 from step 1.5, select workstreams by building dependency chains that
 reach the user-facing surface. §spec:vertical-first-batch-selection
 
@@ -208,8 +216,10 @@ Spawn a single Agent with `isolation: "worktree"` and pass it:
 - The resolved integration trunk `$trunk` (step 1.4) — the branch
   the batch lands on; the agent cuts its branch from `origin/$trunk`
   and targets the PR there
-- The workstream target(s) selected in step 3, or, for a repair
-  batch, "restore a green trunk" with the failing run's URL
+- The workstream target(s) selected in step 3; for a spec target,
+  the slug and the instruction "Land this SPEC.md section directly as
+  one batch"; for a repair batch, "restore a green trunk" with the
+  failing run's URL
 - If `unattended`: the flag `--unattended`
 - Instruction: "Implement this workstream from ROADMAP.md as a batch
   agent leaf: execute the workstreams inline and sequentially (spawn no
@@ -278,13 +288,17 @@ worktree-only execution lets parallel `/next` invocations coexist.
    gates settle. Do not push until it passes; fix or report blockers.
 6. **Remove the shipped ROADMAP workstream(s)** for this batch from
    ROADMAP.md, if the agent did not already, and commit that change.
+   For a spec target, confirm instead that the section's status line
+   reads `complete`, and set it if the agent did not.
 7. **Confirm the conventional branch.** The delivered branch follows
    `<type>/<scope>-<slug>`; never push the `worktree-agent-<id>` name.
    If the checked-out branch is the harness-assigned one, create the
    conventional branch from its HEAD. Push the branch (and any gate or
    ROADMAP commits) to origin.
 8. **Open the PR.** Single PR targeting `$trunk`, body listing each
-   shipped workstream, one debt line, and:
+   shipped workstream (or, for a spec target, the `§spec:` slug it
+   lands and its observable behavior as a checklist), one debt line,
+   and:
 
    ```text
    > Run /review --comment to post code-quality findings as PR comments.
@@ -304,7 +318,8 @@ worktree-only execution lets parallel `/next` invocations coexist.
 
 Once the PR exists:
 - Append a line to `.symphonize-progress.local.md` at the governance
-  root: `- <workstream-slug>: <PR-URL>`
+  root: `- <workstream-slug>: <PR-URL>` (for a spec target, the
+  `§spec:` slug)
 - Create the file if it doesn't exist.
 
 Relay the result (PR URL, errors, or status) to the user. If the batch

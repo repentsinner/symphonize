@@ -1,6 +1,6 @@
 ---
 name: conduct-next
-description: Execute roadmap workstreams
+description: Execute roadmap workstreams, or land one spec section directly
 ---
 
 # conduct:next

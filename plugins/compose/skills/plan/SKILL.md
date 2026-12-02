@@ -420,7 +420,16 @@ Architectures" (2001) — Twin Peaks model; Cervantes & Kazman,
 10. **Check vertical coverage.** For each spec section, can you
     describe a user-level test path? If not, the section is a
     horizontal concern — refactor it.
-11. Commit updated SPEC.md (at the governance root) to a branch,
+11. **Choose the delivery path per section.** A section lands
+    directly when it fits one PR a reviewer can read in one sitting,
+    no unfinished section has to land before it, and its observable
+    behavior can be checked as written. Otherwise it goes through
+    `/compose:roadmap`, as does any work the user wants run as an
+    unattended `/conduct:orchestrate` loop. In the PR and in chat,
+    name the next command for each section: "fits one PR: run
+    `/conduct:next §spec:<slug>`" or "needs several PRs: run
+    `/compose:roadmap`". §spec:direct-spec-delivery
+12. Commit updated SPEC.md (at the governance root) to a branch,
     push, and open a PR. Review with the user before merging.
 
 The task goals from the user are: $1
