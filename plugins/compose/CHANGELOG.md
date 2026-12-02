@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.18](https://github.com/repentsinner/symphonize/compare/compose--v0.2.17...compose--v0.2.18) (2026-12-02)
+
+
+### Features
+
+* separate architecture principles from the mechanisms that implement them ([98bd6ba](https://github.com/repentsinner/symphonize/commit/98bd6ba9c9b2108be1d15cd5d01054fc5140a018))
+* separate architecture principles from the mechanisms that implement them ([5a31922](https://github.com/repentsinner/symphonize/commit/5a31922186a0ed0aa4efadde79a4cc2341e2f233))
+
 ## [0.2.17](https://github.com/repentsinner/symphonize/compare/compose--v0.2.16...compose--v0.2.17) (2026-12-02)
 
 
