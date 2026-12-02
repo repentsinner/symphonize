@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.17](https://github.com/repentsinner/symphonize/compare/compose--v0.2.16...compose--v0.2.17) (2026-12-02)
+
+
+### Features
+
+* hold every project to an architecture baseline ([#250](https://github.com/repentsinner/symphonize/issues/250)) ([fd2f8fb](https://github.com/repentsinner/symphonize/commit/fd2f8fb408d6dfba02e052f6a6ad00acc9cb7381))
+
 ## [0.2.16](https://github.com/repentsinner/symphonize/compare/compose--v0.2.15...compose--v0.2.16) (2026-11-11)
 
 
