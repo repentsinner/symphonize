@@ -1148,7 +1148,7 @@ pass, or a fix to a red test they did not write
 (§req:problem-statement). Every quality check runs on a batch's diff,
 and every roadmap item traces to a feature spec gap, so debt outside
 the diff is recorded and then never scheduled. The pipeline therefore
-keeps a debt ledger, refuses batches that add to it, pays it down in
+keeps a debt ledger that CI refuses to let grow, pays it down in
 the code each new feature is about to change, stops feature work while
 the trunk is red, and tells the user in plain language where the
 codebase stands. §req:success-criteria §req:quality-attributes
@@ -1157,52 +1157,58 @@ codebase stands. §req:success-criteria §req:quality-attributes
 
 The debt ledger has two parts:
 
-- **Counted debt:** a number per source that a command computes
-  deterministically from the code: linter warnings, skipped or failing
-  tests, dependency-checker exceptions, and any other source the
-  project names. The counting command for each source is recorded in
-  `§spec:architecture`. The counts live in `.symphonize-debt.json`,
-  committed at the governance root.
-- **Recorded gaps:** each place the code fails an architecture
-  baseline test (§spec:architecture-baseline) or carries an open audit
-  finding, listed in `§spec:architecture` with its location and the
-  consequence of leaving it.
+- **Counted debt:** the known violations each checker the project runs
+  records in its own baseline, committed in that tool's format (for
+  example ESLint's `eslint-suppressions.json`, dependency-cruiser's
+  known-violations file, basedpyright's `.basedpyright/baseline.json`,
+  or import-linter's `ignore_imports`). `§spec:architecture` names each
+  checker and where its baseline lives.
+- **Recorded gaps:** debt no tool baselines, listed in
+  `§spec:architecture` with its location and the consequence of
+  leaving it: each architecture baseline failure
+  (§spec:architecture-baseline) in a language with no dependency
+  checker, each open audit finding, and each skipped test with the
+  reason it is skipped.
 
 Observable behavior:
 
-- After the review gates settle, `/conduct:next` runs every counting
-  command on the batch branch and compares each count with the
-  baseline on `origin/$trunk`. When any count is higher, the batch
-  fixes the increase before the PR opens; the PR does not open with a
-  raised count.
-- When a count is lower, the batch commits the lowered baseline, so
-  the next batch measures against it.
-- The baseline rises only when `/compose:plan` changes what is
-  counted (a new source, a stricter rule), and that PR states the new
-  count.
-- Where a source needs a dependency checker the language lacks, the
-  architecture part of the count is advisory: `/conduct:next` reports
-  it and does not block on it.
+- The project's CI runs every baselined check, so a new violation
+  fails CI for any commit, made through the pipeline or not. A
+  pre-commit hook may run the same checks earlier; CI is the gate.
+- Where a checker reports baseline entries that no longer match a
+  violation, CI fails on them, so fixing a violation also shrinks the
+  baseline. Where it does not, the batch that fixes a violation
+  removes its entry from the baseline in the same branch.
+- A baseline grows only when a checker or rule is added or tightened,
+  and that change states the new entries.
+- A repository with no baselined checker for its language gains one
+  through a preparatory workstream (§spec:preparatory-refactoring)
+  that installs the checker, writes its first baseline, and adds the
+  CI step.
+- A skipped test with no recorded gap is a review finding.
 
-*Why* a ratchet: it stops debt from growing at the cost of one
-comparison per batch, without requiring anyone to pay down what
-already exists. *Why* a committed baseline: batches run in separate
-worktrees and sessions, and the trunk's copy is the one fact they
-share. *Why* deterministic counts only: a gate that judges by reading
-would block on a reviewer's taste; a count blocks on a number the
-author can reproduce.
+*Why* the tools' own baselines: each checker already records its
+known violations and fails only on new ones, which is the ratchet. A
+pipeline-owned count would copy each tool's verdict and drift when the
+tool changes how it counts. *Why* CI as the gate: it is deterministic,
+and it covers every commit, including those made outside the
+pipeline. `/conduct:next` adds no comparison of its own, because it
+already runs CI before the PR opens. *Why* the setup is a workstream:
+the checker depends on the language, so `/notation:init` stays
+language-agnostic and the project's first preparatory workstream does
+the setup.
 
 ### Preparatory refactoring §spec:preparatory-refactoring
 
 When `/compose:roadmap` slices a spec section into workstreams, it
-reads the recorded gaps and counted debt located in the code the
+reads the recorded gaps and baseline entries located in the code the
 section changes. When any exist, the section gains one preparatory
 workstream at its head, and the section's first feature workstream
 depends on it, so vertical-first selection
 (§spec:vertical-first-batch-selection) carries the paydown on the
 chain to the surface. The workstream cites §spec:debt-paydown and
-names the gaps it closes; its `**Verify:**` criteria are the lowered
-counts and the closed gaps.
+names the gaps it closes; its `**Verify:**` criteria are the removed
+baseline entries and the closed gaps.
 
 - A preparatory workstream holds what fits in one batch alongside the
   section's first feature workstream. Gaps beyond that stay in the
@@ -1278,8 +1284,9 @@ than principles (§req:quality-attributes, approachability):
   change to stored data risks breaking one of them. One batch puts
   that in one place."
 - Every PR body from `/conduct:next` carries one debt line: the
-  counted total before and after the batch, and the gaps it closed.
-- Each `/compose:plan` run states the counted total and the number of
+  number of baseline entries on the trunk and on the branch, and the
+  gaps the batch closed. The line reports; it does not gate.
+- Each `/compose:plan` run states the number of baseline entries and
   recorded gaps, and the change since its previous run.
 
 *Why* tell the user: a user who cannot read the code cannot see the
@@ -1310,10 +1317,10 @@ Tradeoffs accepted:
 - Audits in `/compose:plan` cost agent time on every planning run, and
   a whole-repository audit costs more.
 - The ratchet can block a batch on a warning that a new dependency
-  version introduces; the batch fixes it, or the user asks
-  `/compose:plan` to raise the baseline.
-- `.symphonize-debt.json` is one more committed file per governance
-  root.
+  version introduces; the batch fixes it, or the user agrees to add it
+  to the checker's baseline.
+- A checker that does not flag stale baseline entries relies on the
+  batch to remove them, so its baseline can lag behind the code.
 
 ## Batch agent is a fan-out leaf §spec:batch-agent-leaf
 *Status: complete*
