@@ -30,6 +30,10 @@ others="$(git for-each-ref --format='%(refname)' refs/heads refs/remotes | grep 
 [ -z "$(git rev-list HEAD --not $others)" ] || echo "FAIL: branch has commits this batch did not make"
 ```
 
+When every check passes and the dispatch layer passed a lock path,
+record this tree in it: `printf 'worktree: %s\n' "$top" >> "$lock"`.
+A later `/next` reads that line to tell a live loop from a crashed one.
+
 A linked worktree has its own git directory, so a `--git-dir` equal to
 `--git-common-dir` means the main checkout. A fresh worktree is clean and
 its HEAD sits on a commit another ref already holds. Uncommitted changes,

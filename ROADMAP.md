@@ -2,12 +2,6 @@
 
 ## Batch isolation hardening §road:batch-isolation
 
-### Refuse a second loop in the same clone §road:one-loop-per-clone
-
-`/conduct:next` (`plugins/conduct/skills/next/SKILL.md`) detects another
-loop running in the same clone and refuses to start. Reported in #192.
-§spec:batch-isolation
-
 ### Give every dispatched worktree a readable name §road:readable-worktrees
 
 Dispatch in `plugins/conduct/skills/next/SKILL.md` and delivery in
@@ -22,9 +16,7 @@ PR out into a readable worktree and prints its path. Depends on
 
 **Verify:** In a clone with an uncommitted change on the trunk, run
 `/conduct:next`; confirm the change survives, the local trunk ref is
-unmoved, and `git worktree list` shows only readable names. Start a second
-`/conduct:next` in the same clone while the first runs; confirm it refuses.
-Run `/conduct:review <PR>`; confirm it prints a readable worktree
+unmoved, and `git worktree list` shows only readable names. Run `/conduct:review <PR>`; confirm it prints a readable worktree
 path holding the PR's head. Governance-lint passes.
 
 ## Batch delivery branch-type inference §road:batch-branch-type
