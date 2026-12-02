@@ -166,6 +166,21 @@ tool trains contributors to bypass it. The full local suite belongs to
 `/notation:lint`, which a contributor invokes deliberately; the hook is a cheap
 nudge, and CI is the gate. Reported in #115. §req:quality-attributes
 
+## Lint skips slugs inside HTML comments §spec:lint-skips-html-comments
+*Status: not started*
+
+The cross-document reference check skips fenced code and inline code but
+reads HTML comments, where scaffolded templates describe the slug syntax
+with literal placeholders. Those placeholders report as dangling
+references and fail CI. Reported in #114.
+
+- The reference check skips text inside `<!-- ... -->`, single-line and
+  multi-line, the same way it skips fenced code.
+- A placeholder slug inside a comment produces no finding; the same slug
+  outside a comment still does.
+
+*Why*: a template comment documents the grammar; it does not use it.
+
 ## Governance in the repository §spec:governance-in-repo
 *Status: complete*
 
@@ -227,6 +242,25 @@ warns rather than overwrites.
 **Why scaffolding:** new projects need boilerplate to participate
 in the governance loop. Scaffolding reduces setup from "read the
 docs and copy-paste" to one command.
+
+## Pre-commit hook finds the installed lint script §spec:precommit-finds-lint
+*Status: not started*
+
+The pre-commit hook `/notation:init` scaffolds searches one plugin-cache
+layout, and the cache stores each plugin version in its own directory. The
+search never matches, so the hook reports the plugin missing and skips
+governance lint on every commit, which leaves only CI to catch failures.
+Reported in #232.
+
+- The hook finds the lint script in every plugin-cache layout and runs the
+  highest installed version.
+- The hook runs the same contract CI runs, including the README profile
+  `governance-lint.yml` passes.
+- The hook's test suite covers both cache layouts.
+
+*Why*: a check that reports a skip and exits clean looks like a passing
+check. The debt ratchet (§spec:debt-ratchet) relies on local checks
+predicting CI (§req:low-friction-governance).
 
 ## Reusable CI workflows §spec:reusable-ci
 *Status: complete*
@@ -574,6 +608,60 @@ them produces documents that serve neither audience well. The
 translation from requirements to spec is where design decisions
 happen — that boundary should be explicit.
 
+## Discover commits REQUIREMENTS.md §spec:discover-memorializes
+*Status: not started*
+
+`/compose:discover` writes REQUIREMENTS.md into the working tree and
+stops, while `/compose:plan` and `/compose:roadmap` each commit their
+document on a branch and open a PR. `/compose:plan` starts from a
+worktree of the trunk, so an uncommitted REQUIREMENTS.md never reaches
+it. Reported in #186.
+
+- `/compose:discover` works in a planning worktree from the trunk,
+  commits REQUIREMENTS.md as `docs(requirements): ...` on a branch,
+  pushes, and opens a PR for review, the same way `/compose:plan` does.
+- The review gate between discovery and planning is that PR.
+
+*Why*: each stage reads the previous stage's document from the trunk, so
+a document that is not committed breaks the handoff.
+
+## Requirements carry no build status §spec:timeless-requirements
+*Status: not started*
+
+`/compose:discover` drafts Priorities with build status ("shipped",
+"ongoing") that SPEC.md status lines and ROADMAP.md already track.
+Reported in #191; the modal-verb half of that issue is covered by the
+prose-style fragment.
+
+- `/compose:discover` states that REQUIREMENTS.md records no
+  implementation status, and drafts Priorities as outcomes ranked by
+  impact.
+- `/compose:review` reports build status found in REQUIREMENTS.md.
+
+*Why*: REQUIREMENTS.md describes the problem, which does not change when
+a feature ships. Status in two places drifts.
+
+## Specs are written compressed §spec:write-compressed
+*Status: not started*
+
+`/compose:plan` tells the author that more detail before implementation
+means fewer ambiguities, and applies the spec-compression contract only
+once a section is `complete`. Sections are therefore written with an
+external system's values transcribed into them, which the "reference it,
+don't re-spec it" rule forbids, and the detail reads as settled intent by
+the time it is removed. Reported in #227.
+
+- The compression contract applies when a section is written, not only
+  when it completes.
+- `/compose:plan` states that an implementer re-derives values from the
+  source a section cites.
+- Completion still triggers a compression pass, for detail that
+  implementation made redundant.
+
+*Why*: neither SPEC.md nor ROADMAP.md accepts implementation detail, and
+the batch agent researches what it needs. Detail written into a spec has
+no reader.
+
 ## Prose linting §spec:prose-linting
 *Status: complete*
 
@@ -914,6 +1002,34 @@ linearly (requirements → spec → roadmap), so each naturally owns
 one file. Triage is a router — issues arrive at varying maturity
 levels and map to different governance files. The classification
 step replaces the pipeline ordering as the routing mechanism.
+
+## Triage records through the PR §spec:triage-through-pr
+*Status: not started*
+
+`/compose:triage` labels, comments on and closes issues, and each of
+those writes requires write access to the repository. A contributor
+without it, or a token scoped to pushing branches and opening PRs, can
+commit governance entries but cannot finish triage, and the issue never
+learns where it went. Found while triaging the open backlog in #261.
+
+- The triage PR body records each issue's classification and the
+  governance slug it became, and references the issue by number, so the
+  issue's timeline links to the PR.
+- An issue resolved by work already on the trunk, or judged out of scope,
+  closes through `Closes #N` in the triage PR body, and the body states
+  the reason.
+- A feedback or question issue with no governance change is referenced
+  in a triage PR when one is open. Otherwise the command drafts a comment
+  for the user to post.
+- Labels, comments and closes through `gh issue` are optional. The command
+  attempts them only when the token can write issues, and the triage is
+  complete without them.
+- One triage PR may cover several issues.
+
+*Why*: a PR is the one write every symphonize user already makes, so
+routing the record through it works under the narrowest token. Commenting
+first and opening the PR second was rejected: it fails for exactly the
+contributors who most need triage to be cheap.
 
 ## Clean command supersession safety §spec:clean-supersession-safety
 *Status: complete*
@@ -2065,6 +2181,26 @@ current view of the repo. §req:modular-adoption
   the floor but does not force the agent to act on it. Acceptable — the
   alternative (no fresh state at all) is strictly worse.
 
+## Reconcile hook names the real base §spec:reconcile-hook-true-base
+*Status: not started*
+
+The reconcile hook (§spec:repo-state-reconciliation) compares a branch
+with the resolved trunk and calls the result "its base", even when the
+branch's PR targets another branch. On a stacked PR the message is wrong
+on every turn, and an agent that trusts the word "base" merges the trunk
+into a branch based elsewhere. Reported in #231.
+
+- When the branch has an open PR, the hook compares the branch with the
+  PR's base branch and names it as the base.
+- When the branch has no PR, the hook compares it with the resolved
+  trunk and calls it "the default branch", without claiming it is the
+  branch's base.
+- A PR from a fork compares with the PR's base on the upstream
+  repository, not with the fork's default branch.
+
+*Why*: the hook's message is phrased as an instruction and repeats every
+turn, so a wrong base produces a wrong action, not only a wrong report.
+
 ## Heading addressing §spec:heading-addressing
 *Status: complete*
 
@@ -2276,6 +2412,36 @@ without depending on any resume mechanism.
 Reported by the maintainer (#132) and corroborated by two stalls observed in
 practice.
 
+## Batch isolation §spec:batch-isolation
+*Status: not started*
+
+A batch agent dispatched with worktree isolation has run in the user's
+main checkout and in another agent's worktree. There its first git
+command, a hard reset, destroyed uncommitted files and moved the local
+trunk ref. Concurrent loops in one clone then amended each other's
+commits, because worktrees share one object store and one branch
+namespace. The same dispatch also produces two kinds of worktree name,
+one of them an opaque `agent-<hash>`, and `/conduct:review` leaves the
+delivered PR in that directory. Reported in #192, #188 and #187.
+
+- The batch agent confirms its isolation from git before any git
+  command: its branch is neither the trunk nor another batch's branch,
+  and `git worktree list` shows its path as its own linked worktree.
+- When isolation fails, the batch agent stops and reports it. It runs no
+  reset, amend, or branch change in a tree it does not own.
+- No destructive git command runs before isolation is confirmed, and none
+  discards uncommitted changes.
+- Every worktree a dispatch creates has a readable name derived from its
+  branch.
+- `/conduct:review` checks a delivered PR out into a readable worktree and
+  names its path, so the user tests it without searching.
+- `/conduct:next` refuses to start while another loop runs in the same
+  clone, and points to separate clones for parallel loops.
+
+*Why*: the harness's isolation flag states an intent; git state is the
+evidence. A batch that cannot prove where it is runs commands that can
+destroy work the user never committed.
+
 ## Codex support §spec:codex-support
 *Status: in progress*
 
@@ -2351,3 +2517,18 @@ when the hook is unavailable.
 The Codex package may expose different invocation names and may require an
 explicit reconciliation step. The installation and command guide shows these
 differences.
+
+## Feedback files and does not fix §spec:feedback-files-only
+*Status: not started*
+
+Run inside a repository that holds the reported code, including
+symphonize's own, `/symphonize:feedback` fixes the problem it was asked
+to report. Reported in #64.
+
+- `/symphonize:feedback` drafts and files an issue, and changes no file in
+  the working tree.
+- It states its role at the top of the command: it reports problems; it
+  does not implement them.
+
+*Why*: a fix made in a feedback session skips the issue, the review, and
+the record that a problem existed.

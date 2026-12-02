@@ -346,3 +346,176 @@ moment to find that the problem is larger than the corner in view.
   been reached without asking the author.
 - A workstream referencing a problem that has no stopping condition is
   rejected, the same way an unresolved slug is rejected today.
+
+## Unattended judgement §req:unattended-judgement
+
+An unattended agent meets points no one settled, and today it has one
+rule for all of them: make a conservative choice. "Conservative" has no
+definition, so one run holds a whole workstream over a single risky step
+while another ships a scheduled job that emails every customer at launch.
+The record of what it decided is scattered across commit messages and
+inconsistent PR headings, and a choice backed by a line in the spec reads
+the same as a guess. Asking about everything fails the other way: nothing
+finishes unattended. Reported in #244.
+
+Enough when:
+
+- A reviewer can tell, for every open point in an unattended PR, whether a
+  named source in the project settled it or the agent chose.
+- A choice that is cheap to change ships, marked provisional; a choice that
+  is costly to undo (stored data, outside consumers, actions that leave the
+  system, security) never ships as a guess.
+- Holding one costly piece leaves the rest of the workstream finished.
+- Every unresolved point appears once, in one place a reviewer reads before
+  merging, with a recommendation and its alternative.
+
+## Development principles §req:development-principles
+
+Review keeps catching the same agent habits: guards for cases that never
+happen, checks that guess at things the code cannot decide, invented
+formats where a standard fits, re-derived copies of a tool's own verdict,
+raw logs handed to a person as a safety gate, interface text that explains
+the implementation, bugs left in code the batch already changed, and
+dependencies pinned to stay green. The batch agent has no stated principle
+against any of them, so each review rediscovers them. Reported in #238;
+the failing-test and architecture principles already shipped.
+
+Enough when:
+
+- Each habit above has a stated principle the batch agent follows and the
+  review gates judge against.
+- A review finding can cite the principle a change breaks.
+- Principles that conflict say which one governs.
+
+## Deployment status §req:deployment-status
+
+Nothing records whether a product has shipped, so agents guess, and they
+guess "shipped". Greenfield code fills with compatibility shims, migration
+paths, and deprecation cycles nobody needs. The opposite mistake follows
+too: "shipped" stands in for "nothing may change", when a shipped product
+often has surfaces free to change next to ones outside consumers rely on.
+Reported in #239.
+
+Enough when:
+
+- Each project records whether it has shipped, and which surfaces outside
+  consumers rely on, as a fact the user states once.
+- Each feature knows, per surface it touches, whether that surface is free
+  to change, changes with notice or migration, or is frozen.
+- Compatibility scaffolding exists only where that record calls for it.
+- The user corrects the record in one answer, not one question per surface.
+
+## Decision-ready findings §req:decision-ready-findings
+
+Review output describes mechanisms — a file, a function, a flag — to a
+person deciding whether to merge, who often has not read the diff. Each
+item has to be decoded before it can be acted on, and items that pose no
+decision add noise. Reported in #237.
+
+Enough when:
+
+- Someone who has not read the diff knows, from each finding, what goes
+  wrong, who is affected, and how badly.
+- Every finding ends with the question it puts to the reader.
+- A finding with no decision behind it is not reported.
+- Resolved findings leave the list.
+
+## Cleanup found along the way §req:cleanup-along-the-way
+
+An agent working on one task finds dead code and is unsure whether to fold
+the deletion into the task, defer it with a note, or add it to the
+roadmap. A deferred deletion rots: the note drifts from the code, and
+someone edits the condemned code without knowing it is dead.
+Reported in #189.
+
+Enough when:
+
+- Dead code found during a task is gone by the end of that session, in a
+  change reviewed separately from the task.
+- Work that needs a decision or a design still reaches the roadmap.
+- No roadmap entry or code comment records a pending pure deletion.
+
+## Safe PR delivery §req:safe-pr-delivery
+
+A PR opened ready for review can merge, through repository automation,
+while the agent is still pushing fixes to it or while other reviewers are
+still reading. A late push then lands on a closed branch, or the PR merges
+without its companion changes. Reviewers drawn from the same model as the
+author share its blind spots. Reported in #111 and #241.
+
+Enough when:
+
+- A PR becomes eligible to merge only once its branch is final and its
+  checks pass.
+- An agent never pushes to a PR that automation can merge mid-push.
+- A project can choose a reviewer independent of the author's model.
+
+## README for its reader §req:readme-for-its-reader
+
+A README passes governance lint by heading structure alone. Written to
+the contract, it either re-implements the repository — directory maps,
+module rosters, protocol tables — or compresses into a reference card with
+citations in the reader's path. Neither serves its actual reader: someone
+deciding whether to use the project, or setting it up. Reported in #205
+and #228.
+
+Enough when:
+
+- A README that lists what other documents own, or reads as a reference
+  card, fails the contract even when its headings pass.
+- The prose a README keeps explains the project to a person using it, not
+  to one implementing it.
+- Citations to governance documents sit where an implementer looks, out of
+  a user's path, without producing permanent lint warnings.
+
+## Whole-codebase review §req:whole-codebase-review
+
+Every review in the pipeline reads one PR. Drift across features,
+duplication, over-engineering, stale dependencies, and exploitable bugs in
+code no recent PR touched are never looked at, and nothing turns such
+findings into planned work. One reader covering every concern at once
+favours whichever it read last and cannot check its own citations.
+Reported in #243; the debt-paydown audits cover when audits run and where
+their findings go.
+
+Enough when:
+
+- The whole codebase is reviewed for correctness, performance,
+  architecture, maintainability, security, and dependency currency.
+- Every finding cites code a second reader confirmed.
+- Findings reach the roadmap or the next plan, ranked, without a person
+  re-typing them.
+- The review changes no product code.
+
+## Review is not idle time §req:review-not-idle
+
+An unattended loop stops once every remaining workstream depends on a PR
+awaiting review, although each could start from that PR's branch. Review
+is the bottleneck either way, but the loop leaves work undone that it could
+have queued behind it. Reported in #252.
+
+Enough when:
+
+- A loop stops only when no remaining workstream can start from the trunk
+  or from an open PR's branch.
+- A PR built on another PR says so and merges after it.
+- A stack stays shallow enough that a change to a parent does not ripple
+  through more than a few children.
+
+## Designed surfaces §req:designed-surfaces
+
+Every batch ends at a visible surface, but nothing decides what that
+surface looks like or says. A batch that touches the interface invents
+visuals, missing states, and wording, and the reviewer finds out at PR
+time, when changing it means rework. Internal names reach the screen
+unchanged, and screens mocked as hand-written copies drift from the real
+page. Reported in #242.
+
+Enough when:
+
+- Every screen a batch builds matches an approved design that covers all of
+  its states.
+- Interface words come from one glossary in the user's language.
+- A screenshot change is approved only when its design changed, not when an
+  approved change elsewhere caused it.
+- Implementation builds to the approved design without redesigning it.
