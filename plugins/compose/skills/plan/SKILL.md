@@ -47,10 +47,11 @@ section that describes only internal plumbing ("the system has a
 caching layer") without connecting it to a user-observable behavior
 will produce horizontal workstreams that ship dead code.
 
-Slicing sets the order of delivery, and the code inside a slice is
-still layered. A thin slice passes through the core, a port, and an
-adapter to reach its surface, so it meets the architecture baseline
-(§spec:architecture-baseline) like any other code.
+Slicing sets the order of delivery, and the code inside a slice
+still has boundaries. A thin slice passes from domain logic through
+an interface and its adapter to reach its surface, so it meets the
+architecture baseline (§spec:architecture-baseline) like any other
+code.
 
 References: Cockburn, *Crystal Clear* (2004) — walking skeleton;
 Wake, "INVEST in Good Stories" (2003) — the "V" is Valuable;
@@ -180,64 +181,118 @@ offline support, multi-tenancy) does.
 ### Architecture baseline
 
 Every spec, greenfield or brownfield, starts from this baseline.
-It is not a choice offered to the user, and it does not depend on
-the product's expected size. §spec:architecture-baseline
+The principles and their tests apply to every project and do not
+depend on the product's expected size. The mechanism behind each
+principle is the user's choice. §spec:architecture-baseline
 
 <!-- assembled:architecture-baseline -->
-The architecture baseline applies to every project from its first
-commit, whatever its expected size. Each rule costs a few lines when
-code is written and a refactor when it is retrofitted, so none of them
-waits for a scaling trigger.
+The architecture baseline is eight principles every project meets from
+its first commit, whatever its expected size. They share one root: draw
+each module boundary around a decision likely to change, so a change to
+that decision stays inside one module (Parnas, "On the Criteria To Be
+Used in Decomposing Systems into Modules", 1972). Following them costs
+a few lines when code is written; retrofitting them costs a refactor.
 
-1. **Functional core, imperative shell.** Domain logic is pure
-   functions over domain types. I/O, time, randomness, and process
-   state live in a thin shell that calls the core.
-2. **Ports at every I/O boundary.** The core reaches hardware, the
-   network, a database, the filesystem, the clock, or a vendor SDK
-   through an interface it owns. An adapter implements the interface,
-   and tests substitute a fake adapter.
-3. **Typed domain models.** Each domain concept has a named type
-   (record, dataclass, struct). Untyped maps, tuples, and raw wire
-   strings stop at the adapter.
-4. **One composition root.** The entry point constructs every
-   dependency and passes it in. Modules hold no mutable state at
-   import time, and code reaches no singleton through an import.
-5. **One source of truth per fact.** Derived values are computed from
-   source state, memoized where the computation is expensive. A copy
-   of derived state kept in sync by hand is a defect.
-6. **Dependencies point inward.** Adapters and entry points import the
-   core; the core imports neither. Where the language has a dependency
-   checker (import-linter for Python, dependency-cruiser for
-   TypeScript), a contract in CI enforces the direction.
+Each principle carries an observable **test**, and the test is what
+review checks. The **mechanism** that passes the test is the project's
+choice, recorded in its `§spec:architecture` section. When the section
+records no choice for a principle, the default mechanism applies.
 
-The baseline is a floor. Bounded contexts, aggregates, domain events,
-CQRS, and event sourcing sit above it: adopt one only when a spec
-section names the constraint that requires it.
+1. **Separate policy from mechanism.** Domain rules live apart from
+   I/O, frameworks, protocols, and storage, because the two change for
+   different reasons.
+   - Test: domain modules import no I/O, framework, or vendor SDK module.
+   - Default: a core package for domain rules and an adapters package
+     for everything that touches the outside world.
+2. **Point dependencies at what changes least.** Volatile code depends
+   on stable code. Where the domain needs something from outside, it
+   declares the interface and outer code implements it.
+   - Test: the import graph has no edge from the core to an adapter or
+     an entry point, checked in CI.
+   - Default: a dependency checker contract (import-linter for Python,
+     dependency-cruiser for TypeScript); review where the language has
+     no checker.
+3. **Make boundaries explicit and replaceable.** Each external system
+   sits behind one interface, so a test or a new vendor substitutes an
+   implementation without editing the code that calls it.
+   - Test: each external system is reached through one interface, and a
+     test substitutes a fake for it.
+   - Default: a port interface the core owns, one adapter per external
+     system, one fake per port for tests.
+4. **Isolate side effects.** Time, randomness, I/O, and mutable state
+   stay at the edges, so domain logic is deterministic.
+   - Test: domain logic runs in tests on plain values, with no fake
+     clock, network, or filesystem.
+   - Default: functional core, imperative shell.
+5. **Make the domain explicit.** Domain concepts carry names from the
+   domain's vocabulary, and types encode their invariants, so invalid
+   states fail to construct.
+   - Test: domain values cross module boundaries as named types;
+     untyped maps, tuples, and raw wire strings stop at the adapter.
+   - Default: immutable records (dataclass, struct, record) validated
+     at construction.
+6. **Keep one source of truth per fact.** Each fact is stored once and
+   each invariant is enforced at one point; derived values are computed.
+   - Test: no derived value is stored beside its source, and each
+     invariant has one enforcing site.
+   - Default: computed properties or memoized selectors over source
+     state.
+7. **Group by reason to change.** Code that changes together lives
+   together, and each group exposes as little as possible to the others.
+   - Test: a change to one domain concept touches one module group.
+   - Default: packages per domain concept, each with a small public
+     surface.
+8. **Wire dependencies explicitly, at the edge.** Components receive
+   their dependencies; one place at the entry point builds and connects
+   them.
+   - Test: no module holds mutable state at import time, and no
+     component reaches a singleton through an import.
+   - Default: constructor injection from one composition root per entry
+     point.
 
-A port at an I/O boundary, a domain type, and a composition root are
-baseline structure, so "no speculative abstraction" does not remove
-them. An interface with one implementation and no I/O behind it is
-still speculative.
+Heavier patterns are mechanisms for the same principles, chosen only
+when a spec section names the constraint that requires them: bounded
+contexts (7, for several domain vocabularies or teams), aggregates (6,
+for invariants across concurrent writers), CQRS (1 and 6, for read
+models that diverge from the write model), and event sourcing (6, for
+audit or temporal queries).
+
+Structure that a principle's test requires is not speculative
+abstraction: a port in front of an external system, a domain type, and a
+composition root stay. An interface with one implementation and no
+external system behind it is still speculative.
 <!-- /assembled:architecture-baseline -->
 
 Record how the project meets the baseline in a root SPEC.md section
-`## Architecture §spec:architecture`. Name the entry points (the
-composition roots), the ports and the adapters behind each, the
-domain types the core owns, and the dependency checker CI runs. When
-the language has no checker, say so and state how review enforces
-the direction. Write the section once and extend it as ports and
-entry points are added; feature sections cite it.
+`## Architecture §spec:architecture`:
+
+- A table with one row per principle: the mechanism the project
+  uses and how the test is enforced (a CI check or review).
+- The entry points, each external system and the interface in
+  front of it, and the domain types the core owns.
+- In a brownfield project, each place the existing code fails a
+  principle's test.
+
+Choose mechanisms with the user once, when the section is first
+written. Present the eight principles in plain language with the
+default mechanism for each, recommend the defaults, and ask which
+to change; a user with no preference accepts them. If `--unattended`,
+record the defaults, or the mechanism the existing code already
+uses where it passes the test. Ask again only when a later spec
+section names a constraint that a different mechanism serves.
+Extend the section as entry points and external systems are added;
+feature sections cite it.
 
 ### For brownfield projects (existing codebase)
 
 5. **Assess existing architecture.** Identify the patterns already
    in use — layering strategy, state management, API shape, data
-   flow. New work should extend the existing architecture where it
-   meets the baseline. Where it does not (I/O inside domain logic,
-   untyped data crossing modules, module-level state, derived state
-   stored twice), new code meets the baseline anyway, and
-   `§spec:architecture` lists each gap so `/roadmap` can schedule the
-   migration. Copying a prototype's shape into new code is how a
+   flow. Where an existing pattern passes a principle's test, record
+   it as that principle's mechanism and extend it. Where the code
+   fails a test (I/O inside domain logic, untyped data crossing
+   modules, module-level state, derived state stored twice), new
+   code passes the test anyway, and `§spec:architecture` lists each
+   failure so `/roadmap` can schedule the migration. Copying a prototype's shape into new code is how a
    prototype becomes permanent. Any other divergence from the
    existing architecture needs a stated reason and user agreement.
 6. **Identify constraints and risks.** What quality attributes
@@ -248,9 +303,10 @@ entry points are added; feature sections cite it.
 ### For greenfield projects (new codebase)
 
 5. **Propose architectural approach.** Write `§spec:architecture`
-   for the baseline first. Then, only where requirements name a
-   constraint the baseline does not cover, propose one or more
-   approaches on top of it. For each, state:
+   for the baseline first, with the user's mechanism choices. Then,
+   only where requirements name a constraint the defaults do not
+   serve, propose a heavier mechanism or pattern on top of it and
+   name the principle it serves. For each, state:
    - The pattern (e.g., layered, hexagonal, event-driven, pipes
      and filters)
    - Why it fits the requirements and constraints
@@ -327,8 +383,8 @@ Architectures" (2001) — Twin Peaks model; Cervantes & Kazman,
 9. **Review architecture rationale.** Does every spec section answer
    "why"? Are tradeoffs stated? Would a new contributor understand
    the design intent without conversation history? Does
-   `§spec:architecture` exist and name the ports each new section
-   uses?
+   `§spec:architecture` exist, record a mechanism for each
+   principle, and name the interfaces each new section uses?
 10. **Check vertical coverage.** For each spec section, can you
     describe a user-level test path? If not, the section is a
     horizontal concern — refactor it.

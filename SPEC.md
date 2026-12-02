@@ -1035,9 +1035,8 @@ security twice doubles cost without commensurate benefit.
 into design intent. The batch agent may have deliberately inlined a helper
 for readability or duplicated logic across two sites for independence.
 Blindly accepting fixes overrides intent; review-then-revert preserves the
-architectural choices. Ports, domain types, and the composition root
-are baseline structure, so a fix that removes one is reverted
-(§spec:architecture-baseline).
+architectural choices. A fix that makes the diff fail an architecture
+principle's test is reverted (§spec:architecture-baseline).
 
 **Why skip for doc-only batches:** `/simplify` reviews "code reuse,
 quality, and efficiency." Markdown and YAML have none of these concerns.
@@ -1072,71 +1071,98 @@ Spending the agent spawns on prose is noise. §req:quality-attributes
 ## Architecture baseline §spec:architecture-baseline
 *Status: complete*
 
-Every project the pipeline plans and builds meets one architecture
-baseline from its first commit: functional core and imperative shell,
-ports at every I/O boundary, typed domain models, one composition root,
-one source of truth per derived fact, and dependencies pointing inward.
-The canonical text lives in `fragments/architecture-baseline.md` and is
-assembled into `/compose:plan`, `/compose:review`, and the batch agent
-protocol (§spec:plugin-packaging).
+Every project the pipeline plans and builds meets eight architecture
+principles from its first commit: separate policy from mechanism, point
+dependencies at what changes least, make boundaries explicit and
+replaceable, isolate side effects, make the domain explicit, keep one
+source of truth per fact, group by reason to change, and wire
+dependencies explicitly at the edge. Each principle carries an
+observable test and a default mechanism. The canonical text lives in
+`fragments/architecture-baseline.md` and is assembled into
+`/compose:plan`, `/compose:review`, and the batch agent protocol
+(§spec:plugin-packaging).
 
 Observable behavior:
 
-- `/compose:plan` applies the baseline to every spec without asking the
-  user, and records how the project meets it in an adopter-side
-  `§spec:architecture` section: entry points, ports and their adapters,
-  core domain types, and the dependency checker CI runs.
-- In a brownfield project, `/compose:plan` extends the existing
-  architecture where it meets the baseline. Where it does not, new code
-  meets the baseline, and `§spec:architecture` lists each gap for
-  `/compose:roadmap` to schedule.
-- The batch agent writes new code to the baseline and checks its diff
-  against it before handing off.
-- The simplify gate reverts a fix that inlines a port, collapses a domain
-  type, or moves I/O into domain logic (§spec:simplify-gate).
-- `/compose:review` reports each baseline violation in a PR as a finding
-  with its file and line.
+- `/compose:plan` applies the principles to every spec without asking
+  the user whether they apply. It asks the user once which mechanism
+  serves each principle, recommends the defaults, and records the
+  choices in an adopter-side `§spec:architecture` section: one row per
+  principle with its mechanism and enforcement, plus the entry points,
+  external systems and their interfaces, and core domain types.
+- Under `--unattended`, `/compose:plan` records the defaults, or the
+  mechanism existing code already uses where it passes the test.
+- In a brownfield project, `/compose:plan` records an existing pattern
+  that passes a principle's test as that principle's mechanism. Each
+  place the existing code fails a test is listed in
+  `§spec:architecture` for `/compose:roadmap` to schedule.
+- The batch agent writes new code to pass every principle's test with
+  the recorded mechanisms, and runs the tests against its diff before
+  handing off.
+- The simplify gate reverts a fix that makes the diff fail a
+  principle's test (§spec:simplify-gate).
+- `/compose:review` reports each failed test with the principle, file,
+  and line. Code that uses a different mechanism and passes the test
+  is not a finding.
 
-Patterns above the baseline (bounded contexts, aggregates, domain events,
-CQRS, event sourcing) enter a spec only when a section names the
-constraint that requires them. §req:quality-attributes (proportionality)
+Heavier patterns (bounded contexts, aggregates, CQRS, event sourcing)
+are mechanisms for the same principles, and enter a spec only when a
+section names the constraint that requires them.
+§req:quality-attributes (proportionality)
 
-*Why* a baseline for every project: the pipeline's users start small and
-grow, and an expected-size estimate made at the start is reliably low
-(§req:problem-statement). The rules in the baseline cost a few lines when
-an agent writes the code and a refactor when someone retrofits them later.
-Without it, the brownfield rule to extend existing architecture copies a
-prototype's shape into every later batch, and the simplify gate removes
-ports as speculative abstraction.
+*Why* principles for every project: the pipeline's users start small
+and grow, and an expected-size estimate made at the start is reliably
+low (§req:problem-statement). Each principle costs a few lines when an
+agent writes the code and a refactor when someone retrofits it later.
+Without them, the brownfield rule to extend existing architecture
+copies a prototype's shape into every later batch, and the simplify
+gate removes interfaces as speculative abstraction.
+
+*Why* principles separate from mechanisms: Clean Architecture,
+Hexagonal, Onion, and DDD implement the same principles with different
+structures, and the right structure depends on the language, the
+domain, and the user's preference. The tests are the same whichever
+mechanism a project picks, so enforcement stays mechanical while the
+choice stays with the user. Defaults keep the choice free for a user
+with no preference. §req:quality-attributes (approachability)
+
+*Why* a test per principle: review and the batch agent need a check
+they can run against a diff. A principle stated without a test drifts
+across batches; a principle with a test fails the batch that breaks
+it. The dependency-direction test runs in CI where the language has a
+checker, so `/compose:plan` names the checker per project and
+`/notation:init` stays language-agnostic.
 
 *Why* a fragment and not a skill or the user's CLAUDE.md: every command
 that writes or judges code needs the same text, and a cached plugin
 cannot read a sibling plugin's files (§spec:plugin-packaging). Commands
 carry their contract inline (§spec:self-contained-conventions).
 
-*Why* a named dependency checker: prose rules drift across batches,
-and an import contract in CI fails the batch that breaks the direction.
-The checker is language-specific, so `/compose:plan` names it per
-project and `/notation:init` stays language-agnostic.
-
 Rejected alternatives:
 
-- **Ask the expected project size during `/compose:discover`.** Rejected:
-  the estimate is the input that fails, and the baseline costs too little
-  to gate.
-- **Full DDD or Clean Architecture for every project.** Rejected: bounded
-  contexts and aggregates add ceremony that a small project never repays.
-  They stay behind a named constraint.
-- **Leave the choice to the greenfield architecture proposal.** Rejected:
-  that proposal ran once per project and bound no later batch, which is
-  the gap this section closes.
+- **Ask the expected project size during `/compose:discover`.**
+  Rejected: the estimate is the input that fails, and the principles
+  cost too little to gate.
+- **Fixed mechanisms for every project.** Rejected: a mandated
+  structure is wrong for some languages and domains, and the tests
+  already hold the principles without it.
+- **Full DDD or Clean Architecture for every project.** Rejected:
+  bounded contexts and aggregates add ceremony that a small project
+  never repays. They stay behind a named constraint.
+- **Leave the choice to the greenfield architecture proposal.**
+  Rejected: that proposal runs once per project and binds no later
+  batch.
 
 Tradeoffs accepted:
 
-- A small tool carries ports and a composition root it may never need.
-- Brownfield projects accumulate a gap list until migration workstreams
-  land.
-- Without a dependency checker for the language, rule 6 rests on review.
+- A small tool carries interfaces and a composition root it may never
+  need.
+- `/compose:plan` asks one more question when it first writes
+  `§spec:architecture`.
+- Brownfield projects accumulate a list of failed tests until migration
+  workstreams land.
+- Without a dependency checker for the language, the
+  dependency-direction test rests on review.
 
 ## Debt paydown §spec:debt-paydown
 *Status: not started*
