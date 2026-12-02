@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.19](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.18...conduct--v0.2.19) (2026-12-02)
+
+
+### Features
+
+* pay down debt inside the pipeline ([c5756c0](https://github.com/repentsinner/symphonize/commit/c5756c07ba4394f7bd3575faa2ad9f4a20640ca4))
+* pay down debt inside the pipeline ([a716125](https://github.com/repentsinner/symphonize/commit/a7161259e53d454a72d69ef072b9996739885fb5))
+
 ## [0.2.18](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.17...conduct--v0.2.18) (2026-12-02)
 
 
