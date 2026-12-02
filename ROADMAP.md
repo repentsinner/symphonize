@@ -2,22 +2,17 @@
 
 ## Batch isolation hardening §road:batch-isolation
 
-### Give every dispatched worktree a readable name §road:readable-worktrees
-
-Dispatch in `plugins/conduct/skills/next/SKILL.md` and delivery in
-`plugins/conduct/protocols/batch-agent.md` leave no `agent-<hash>`
-worktree behind the delivered PR. Reported in #188. §spec:batch-isolation
-
 ### Check a delivered PR out for testing §road:review-checkout
 
 `/conduct:review` (`plugins/conduct/skills/review/SKILL.md`) checks the
-PR out into a readable worktree and prints its path. Depends on
-§road:readable-worktrees. Reported in #187. §spec:batch-isolation
+PR out into a readable worktree and prints its path. Reported in #187.
+§spec:batch-isolation
 
 **Verify:** In a clone with an uncommitted change on the trunk, run
 `/conduct:next`; confirm the change survives, the local trunk ref is
-unmoved, and `git worktree list` shows only readable names. Run `/conduct:review <PR>`; confirm it prints a readable worktree
-path holding the PR's head. Governance-lint passes.
+unmoved, and `git worktree list` shows only readable names. Run
+`/conduct:review <PR>`; confirm it prints a readable worktree path
+holding the PR's head. Governance-lint passes.
 
 ## Batch delivery branch-type inference §road:batch-branch-type
 

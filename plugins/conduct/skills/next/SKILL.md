@@ -288,12 +288,42 @@ never in the user's main checkout, because gates may mutate files. When
 you create that worktree, rewrite the lock's `worktree:` line with its
 path.
 
-1. **Locate the work.** Take the branch name from the agent's report and
-   check it out in a fresh worktree:
-   `git worktree add <path> <branch>`. If the agent reported a failure
-   (no pushed branch), find its committed work under `.claude/worktrees/`
-   (`git worktree list`); its branch is the harness-assigned
-   `worktree-agent-<id>`, and its commits are the source of truth.
+1. **Move the work to a readable worktree.** The harness names the
+   agent's worktree `agent-<id>`, and the agent's worktree still has the
+   delivery branch checked out, which stops git from checking it out a
+   second time. Retire the agent's worktree, then check the branch out
+   under its own name, so every worktree a dispatch leaves behind is
+   named after its branch (§spec:batch-isolation):
+
+   ```sh
+   agent_wt="<worktree path from the agent's report>"
+   branch="<branch from the agent's report>"
+   git -C "$agent_wt" status --porcelain   # must print nothing
+   git fetch origin "$branch"
+   git merge-base --is-ancestor "$(git -C "$agent_wt" rev-parse HEAD)" "origin/$branch" \
+     && echo "origin holds the agent's work"
+   ```
+
+   When the tree is clean and origin holds its HEAD, remove the agent's
+   worktree (`git worktree remove "$agent_wt"`) and delete its
+   harness branch `worktree-agent-<id>` when origin holds that branch's
+   commits too. Then add the gate worktree, named after the branch with
+   `/` replaced by `-`:
+
+   ```sh
+   gate_wt=".claude/worktrees/$(printf %s "$branch" | tr / -)"
+   git worktree add "$gate_wt" "$branch"
+   ```
+
+   If the tree has uncommitted changes, or origin lacks any of its
+   commits, keep the agent's worktree, report it, and stop: removing it
+   would discard work.
+
+   If the agent reported a failure (no pushed branch), find its worktree
+   with `git worktree list`; its committed work is the source of truth.
+   With the tree clean, name the conventional branch at its HEAD
+   (`git -C "$agent_wt" switch -c "$branch"` when it is still on the
+   harness branch), push it, and continue as above.
 2. **Verify there is work to deliver.** Confirm the branch has commits
    ahead of `origin/$trunk`
    (`git -C <worktree> log --oneline "origin/$trunk..HEAD"`). If it has
