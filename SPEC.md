@@ -1164,6 +1164,190 @@ Tradeoffs accepted:
 - Without a dependency checker for the language, the
   dependency-direction test rests on review.
 
+## Debt paydown §spec:debt-paydown
+*Status: not started*
+
+A brownfield codebase built through the pipeline accumulates debt
+unless the pipeline itself pays it down. The pipeline's users ask for
+features; they do not ask for a security audit, an architecture
+pass, or a fix to a red test they did not write
+(§req:problem-statement). Every quality check runs on a batch's diff,
+and every roadmap item traces to a feature spec gap, so debt outside
+the diff is recorded and then never scheduled. The pipeline therefore
+keeps a debt ledger that CI refuses to let grow, pays it down in
+the code each new feature is about to change, stops feature work while
+the trunk is red, and tells the user in plain language where the
+codebase stands. §req:success-criteria §req:quality-attributes
+
+### Debt ledger and ratchet §spec:debt-ratchet
+
+The debt ledger has two parts:
+
+- **Counted debt:** the known violations each checker the project runs
+  records in its own baseline, committed in that tool's format (for
+  example ESLint's `eslint-suppressions.json`, dependency-cruiser's
+  known-violations file, basedpyright's `.basedpyright/baseline.json`,
+  or import-linter's `ignore_imports`). `§spec:architecture` names each
+  checker and where its baseline lives.
+- **Recorded gaps:** debt no tool baselines, listed in
+  `§spec:architecture` with its location and the consequence of
+  leaving it: each architecture baseline failure
+  (§spec:architecture-baseline) in a language with no dependency
+  checker, each open audit finding, and each skipped test with the
+  reason it is skipped.
+
+Observable behavior:
+
+- The project's CI runs every baselined check, so a new violation
+  fails CI for any commit, made through the pipeline or not. A
+  pre-commit hook may run the same checks earlier; CI is the gate.
+- Where a checker reports baseline entries that no longer match a
+  violation, CI fails on them, so fixing a violation also shrinks the
+  baseline. Where it does not, the batch that fixes a violation
+  removes its entry from the baseline in the same branch.
+- A baseline grows only when a checker or rule is added or tightened,
+  and that change states the new entries.
+- A repository with no baselined checker for its language gains one
+  through a preparatory workstream (§spec:preparatory-refactoring)
+  that installs the checker, writes its first baseline, and adds the
+  CI step.
+- A skipped test with no recorded gap is a review finding.
+
+*Why* the tools' own baselines: each checker already records its
+known violations and fails only on new ones, which is the ratchet. A
+pipeline-owned count would copy each tool's verdict and drift when the
+tool changes how it counts. *Why* CI as the gate: it is deterministic,
+and it covers every commit, including those made outside the
+pipeline. `/conduct:next` adds no comparison of its own, because it
+already runs CI before the PR opens. *Why* the setup is a workstream:
+the checker depends on the language, so `/notation:init` stays
+language-agnostic and the project's first preparatory workstream does
+the setup.
+
+### Preparatory refactoring §spec:preparatory-refactoring
+
+When `/compose:roadmap` slices a spec section into workstreams, it
+reads the recorded gaps and baseline entries located in the code the
+section changes. When any exist, the section gains one preparatory
+workstream at its head, and the section's first feature workstream
+depends on it, so vertical-first selection
+(§spec:vertical-first-batch-selection) carries the paydown on the
+chain to the surface. The workstream cites §spec:debt-paydown and
+names the gaps it closes; its `**Verify:**` criteria are the removed
+baseline entries and the closed gaps.
+
+- A preparatory workstream holds what fits in one batch alongside the
+  section's first feature workstream. Gaps beyond that stay in the
+  ledger for the next section that touches the code.
+- When closing a gap would change a contract with outside consumers,
+  or the gaps in the area exceed one workstream, `/compose:roadmap`
+  presents the choice to the user with a recommendation. Under
+  `--unattended` it takes the workstream as capped and leaves the
+  rest in the ledger.
+- The Boy Scout Rule in the batch agent protocol stays file-scoped;
+  preparatory refactoring is the section-scoped paydown.
+
+*Why* in the area the feature touches: debt costs the most where the
+next change lands, and paying it there makes that change cheaper,
+which is "make the change easy, then make the easy change" (Beck;
+Fowler, "preparatory refactoring"). Code nobody is changing costs
+little to leave. *Why* one workstream per section: it bounds paydown
+to a predictable cost per feature, and the debt in an area shrinks
+each time a feature returns to it.
+
+### Red trunk stops the line §spec:red-trunk-stops-the-line
+
+Before selecting workstreams, `/conduct:next` reads the conclusion of
+the latest CI workflow run on `$trunk` through the GitHub Actions API.
+When that conclusion is a failure, the batch is a repair batch: it
+restores a green trunk, and no feature workstream dispatches until a
+repair PR merges. When the conclusion cannot be read, `/conduct:next`
+runs the CI command against `origin/$trunk` locally instead.
+
+A failing test in a batch is evidence. The batch fixes the code under
+test, or corrects the test when the test itself is provably wrong; it
+deletes a test only when the behavior it covers was removed on
+purpose. Because the trunk is green when a batch starts, every failure
+in the batch is the batch's own, and "pre-existing" does not apply.
+
+*Why* stop the line: in a repository built through the pipeline,
+every failure on the trunk came from an earlier batch. Building on a
+red trunk hides each new regression behind the existing noise, and
+the failures outlast every batch that could have fixed them.
+*Why* the Actions API: it reports the same workflow conclusions as
+the Checks API and is readable with a fine-grained token.
+
+### Audits §spec:debt-audits
+
+`/compose:plan` audits the codebase for architecture baseline
+failures and security findings, and records each finding as a gap in
+`§spec:architecture`.
+
+- The audit covers the whole repository when `§spec:architecture` is
+  first written, and again whenever `/compose:plan` runs with no
+  sections left in ROADMAP.md. Otherwise it covers the code the new
+  spec sections change.
+- A security finding an attacker can reach goes to the user at once
+  as a decision, and `/compose:roadmap` places its fix ahead of
+  feature sections.
+
+*Why* in `/compose:plan`: planning is where features enter, so audits
+keep pace with the code's growth without a counter or a schedule. The
+gaps belong in SPEC.md, which `/compose:plan` owns, and
+`/compose:roadmap` turns them into work. *Why* the whole repository
+at an empty roadmap: a finished roadmap is a natural milestone, and
+area-scoped audits alone never revisit code no new feature touches.
+
+### Reporting §spec:debt-reporting
+
+The user hears about debt in plain language, as consequences rather
+than principles (§req:quality-attributes, approachability):
+
+- When `/compose:plan` first writes `§spec:architecture` in a
+  brownfield repository, it summarizes the largest gaps in chat: what
+  each one makes slow or fragile, and the paydown it recommends. For
+  example: "The app reaches the database from 14 places, so each
+  change to stored data risks breaking one of them. One batch puts
+  that in one place."
+- Every PR body from `/conduct:next` carries one debt line: the
+  number of baseline entries on the trunk and on the branch, and the
+  gaps the batch closed. The line reports; it does not gate.
+- Each `/compose:plan` run states the number of baseline entries and
+  recorded gaps, and the change since its previous run.
+
+*Why* tell the user: a user who cannot read the code cannot see the
+debt, and a codebase that quietly degrades fails
+§req:success-criteria however well each batch works. *Why*
+consequences: the user decides by what the debt costs them, not by
+the principle it breaks.
+
+Rejected alternatives:
+
+- **Paydown only on request.** Rejected: the users the pipeline serves
+  never request it (§req:problem-statement), so the debt only grows.
+- **A fixed share of every batch.** Rejected: a rate has no link to
+  where the debt causes harm. It either pays down code nobody is
+  changing or starves the area the next feature needs.
+- **A whole-repository cleanup batch.** Rejected: it produces a
+  horizontal batch with no surface to verify, and a diff too large to
+  review.
+- **A ratchet without paydown.** Rejected: it stops growth but leaves
+  every existing gap in place indefinitely.
+- **A whole-repository audit per batch.** Rejected: the cost recurs on
+  every batch, and most batches change a small area.
+
+Tradeoffs accepted:
+
+- A section whose area has debt delivers its first visible feature
+  one workstream later.
+- Audits in `/compose:plan` cost agent time on every planning run, and
+  a whole-repository audit costs more.
+- The ratchet can block a batch on a warning that a new dependency
+  version introduces; the batch fixes it, or the user agrees to add it
+  to the checker's baseline.
+- A checker that does not flag stale baseline entries relies on the
+  batch to remove them, so its baseline can lag behind the code.
+
 ## Batch agent is a fan-out leaf §spec:batch-agent-leaf
 *Status: complete*
 
