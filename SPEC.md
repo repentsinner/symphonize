@@ -863,8 +863,10 @@ files are not git-tracked, so agents in worktrees cannot see them.
 *Status: complete*
 
 `/conduct:orchestrate` runs an unattended execution loop that
-invokes `/conduct:next --unattended` repeatedly until the
-active ROADMAP section's unblocked workstreams are attempted. The
+invokes `/conduct:next --unattended` repeatedly, section by section,
+until no unblocked workstream remains to attempt. It dispatches into a
+section until the section's PR is ready for review, then moves to the
+next section it can start (§spec:section-delivery). The
 loop runs in-session via Claude Code's first-party `/goal` command
 (Claude Code 2.1.139+). §req:success-criteria
 
@@ -872,7 +874,7 @@ loop runs in-session via Claude Code's first-party `/goal` command
 
 - When `/conduct:orchestrate` runs, it first invokes
   `/conduct:clean --lite` to settle local state, then sets a
-  `/goal` whose condition describes the section's completion
+  `/goal` whose condition describes the loop's completion
   state (all unblocked workstreams attempted, or ROADMAP.md
   empty).
 - Each turn, Claude Code invokes `/conduct:next --unattended`.
@@ -880,16 +882,17 @@ loop runs in-session via Claude Code's first-party `/goal` command
   against the conversation transcript — it runs no tools and reads
   no files — and either continues or terminates the loop.
 - When the condition is met, the goal clears automatically and
-  the user regains control. The active ROADMAP section is left
-  blocked on review with one PR per executed batch.
+  the user regains control. Each section the loop worked on is
+  left with one PR, ready for review or a draft that names its
+  unchecked criteria.
 - The user terminates an active loop with `/goal clear` or by
   starting a new conversation with `/clear`.
 
 ### Termination contract with /next
 
 The goal is met when `/conduct:next --unattended` reports that
-all unblocked workstreams in the active ROADMAP section have been
-attempted, when ROADMAP.md contains no remaining workstreams, or when
+all unblocked workstreams have been attempted, when ROADMAP.md
+contains no remaining workstreams, or when
 the trunk is red and blocked on an open repair PR
 (§spec:red-trunk-stops-the-line).
 `/next`'s output shall make the terminal state visible to a
@@ -1544,7 +1547,7 @@ Tradeoffs accepted:
   delivered sections run one `/conduct:next` at a time.
 
 ## Section delivery §spec:section-delivery
-*Status: not started*
+*Status: complete*
 
 A ROADMAP section is the unit a person reviews, and a batch is the unit
 agents build and review. Every batch in a section lands on one section
@@ -1555,18 +1558,22 @@ and its `**Verify:**` criteria are checked. §req:review-at-human-scale
 
 Observable behavior:
 
-- The first batch of a ROADMAP section creates the section branch from
-  `origin/$trunk`, named `<type>/<section-slug>` after the section's
-  `§road:` slug, and opens a draft PR from it to the trunk.
-- Each later batch in the section builds from the section branch's head.
-  Before the batch starts, the dispatch layer merges `origin/$trunk` into
-  the section branch, so the batch builds on the current trunk.
+- The first batch of a ROADMAP section builds from `origin/$trunk`. When
+  it lands, it creates the section branch, named `<type>/<section-slug>`
+  after the section's `§road:` slug, and the dispatch layer opens a draft
+  PR from it to the trunk.
+- Each later batch in the section builds from the section branch's head
+  with `origin/$trunk` merged in. The dispatch layer names the refs to
+  merge, and the batch agent merges them as its first commit, so the
+  batch builds on the current trunk and the merge passes the gates with
+  the batch.
 - The batch agent returns a pushed batch branch. The dispatch layer runs
-  the gates against the batch's diff from the section branch: `/simplify`,
-  `/security-review`, `/code-review`, then CI. When they pass, it
-  fast-forwards the section branch to the batch's head and deletes the
-  batch branch. A batch's delivery is complete when the section branch
-  advances and the section PR records the batch (§spec:batch-delivery).
+  the gates against the batch's diff, from its merge commit or the
+  section branch's head: `/simplify`, `/security-review`, `/code-review`,
+  then CI. When they pass, it fast-forwards the section branch to the
+  batch's head and deletes the batch branch. A batch's delivery is
+  complete when the section branch advances and the section PR records
+  the batch (§spec:batch-delivery).
 - A `/code-review` finding the dispatch layer judges real is fixed before
   the section branch advances. A finding it judges a false positive or a
   matter of taste goes into the section PR's open decisions, with the
@@ -1599,8 +1606,7 @@ Observable behavior:
 (§spec:vertical-first-batch-selection), so it is the smallest unit whose
 behavior a person can exercise. A batch inside a section is a step toward
 that surface, and a batch PR asks a person to judge a step they cannot
-exercise. The maintainer's workaround already reviews at this grain: it
-retargets the top of a stack at the trunk and carries the rest in.
+exercise.
 
 *Why* agents review each batch and a person reviews each section: review
 accuracy falls as a diff grows, and an agent reviewer can spend attention
@@ -1617,6 +1623,11 @@ moving.
 rebase rewrites commits the draft PR already shows and later batches
 built on. The squash at merge keeps the merge commits out of the trunk's
 history.
+
+*Why* the batch agent makes the merge: a merge pushed to the section
+branch ahead of the batch would advance the branch without a green build.
+Inside the batch, the merge passes the gates and CI before the branch
+moves, and a conflict reaches the agent that is about to build on it.
 
 Rejected alternatives:
 

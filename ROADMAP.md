@@ -138,23 +138,3 @@ reaches adopters on its own. §spec:governance-lint
 release-please opens a release PR for notation. Confirm the floating
 `notation--v0` tag then resolves to a commit containing that change.
 Governance-lint passes.
-
-## Section delivery §road:section-delivery
-
-### Mark the section PR ready when its criteria pass §road:section-ready
-
-`/conduct:next` and `/conduct:orchestrate`
-(`plugins/conduct/skills/orchestrate/SKILL.md`) check the section's
-`**Verify:**` criteria after its last workstream, record the evidence, mark
-the PR ready for review, and move on to the next section, stacking on the
-section branch when the next section depends on it. §spec:section-delivery
-
-**Verify:** In a test repository whose ROADMAP section holds two
-workstreams that land in separate batches, run `/conduct:next` twice.
-Confirm GitHub shows one draft PR for the section and no batch PRs, and
-the section branch holds both batches' commits. Confirm the PR body lists
-both workstreams, each batch's gate results and the open decisions. After
-the last workstream, confirm the PR is ready for review with evidence for
-each `**Verify:**` criterion. Run `/conduct:next §spec:<slug>` on a
-single-PR spec section and confirm it still opens its own PR.
-Governance-lint passes.
