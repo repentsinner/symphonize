@@ -268,8 +268,8 @@ the PR (§spec:batch-agent-leaf).
    not a delivery branch. Create the conventional branch from the
    current HEAD before pushing if the checked-out branch is the
    harness-assigned one.
-2. **Return the pushed branch name, the workstream slug(s), and a
-   status report as your final message.** The report records which
+2. **Return the pushed branch name, your worktree path (`$top`), the
+   workstream slug(s), and a status report as your final message.** The report records which
    workstreams shipped, the CI result, and any gate-relevant context
    the dispatch layer needs (for example, "doc-only batch — the simplify
    gate skips"). This is the completion signal; the dispatch
@@ -279,7 +279,9 @@ the PR (§spec:batch-agent-leaf).
    message and leave the worktree committed. Do not report success. The
    dispatch layer adopts the committed worktree and finishes delivery
    from there (§spec:batch-delivery).
-4. The worktree is cleaned up by the dispatch layer after delivery.
+4. Leave the worktree clean and committed. The dispatch layer removes it
+   once origin holds its commits, and re-checks the branch out under a
+   name derived from the branch (§spec:batch-isolation).
 
 ### Why a branch, not a PR
 

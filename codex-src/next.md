@@ -35,7 +35,8 @@ If no ready work remains, report the blocker and stop.
 ## 3. Work in an isolated checkout
 
 Create a linked git worktree from `origin/<trunk>` and a conventional branch
-`<type>/<scope>-<slug>`. Use a unique path outside the user's main checkout.
+`<type>/<scope>-<slug>`. Name the worktree after its branch, with `/`
+replaced by `-`, at a path outside the user's main checkout.
 If Codex subagents are available, delegate implementation to one subagent in
 that worktree. Give it the selected workstream, governance context, and the
 installed `codex-src/batch-agent.md` protocol. The subagent shall
