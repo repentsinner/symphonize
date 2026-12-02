@@ -640,3 +640,44 @@ Enough when:
   for their own projects, knowing what each costs to maintain.
 - An extracted package has its own version, tests and releases, and the
   code that used it depends on the package instead of a copy.
+
+## Humans steer, agents build §req:humans-steer-agents-build
+
+**As a domain expert,** I want to work in requirements, specifications and
+decisions about my domain, and leave the code, its history and its
+delivery to the agents, so that my time goes where my knowledge is.
+
+Some of the pipeline's practices assume a person reads the code: commits
+sized for a human reviewer, PR bodies written for one, and review gates
+that wait on one. As agents take full responsibility for the code, that
+person moves to a higher level of abstraction, and practices aimed only at
+a human code reader stop paying for themselves.
+
+Other practices look human-facing and serve agents just as well. An agent
+starts each session with no memory and a bounded context, like a new team
+member every time, so small changes, a readable history and explicit
+boundaries keep its work accurate. Release tooling reads the commit
+history too. Agents working in parallel collide the way people do.
+
+The person still answers for what the system does. A breach, lost data or
+a message sent to every customer lands on them whether or not they read
+the code, so decisions that are costly to undo stay theirs
+(§req:unattended-judgement). When this need is met, the human-in-the-loop
+constraint (§req:constraints) narrows to those decisions and to the
+governance documents.
+
+Enough when:
+
+- A person directs the project, judges its progress and accepts its
+  releases from the governance documents, decision prompts and the
+  product's visible surface, without reading code or running version
+  control.
+- Every practice the pipeline keeps serves an agent, release tooling or
+  the person steering; a practice whose only beneficiary was a person
+  reviewing code is dropped.
+- A decision that is costly to undo reaches the person before it ships, as
+  a choice in their own terms with a recommendation.
+- The person confirms a feature works from its observable behavior,
+  through checks written before it was built.
+- Agents working in parallel on one project do not overwrite or block each
+  other's work.
