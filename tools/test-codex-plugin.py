@@ -23,6 +23,10 @@ assert len(claude_skills) == 12, len(claude_skills)
 assert not list((root / "plugins").glob("*/commands/*.md"))
 for skill in claude_skills:
     assert re.match(rf"---\nname: {skill.parent.name}\n(?:argument-hint: .+\n)?description: .+\n---\n", skill.read_text()), skill
+    # Claude Code splits an argument hint on commas and drops them (#63),
+    # so separate alternatives with pipes.
+    hint = re.search(r"^argument-hint: (.+)$", skill.read_text(), re.M)
+    assert not hint or "," not in hint.group(1), skill
 for skill in skills:
     text = skill.read_text()
     assert re.match(r"---\nname: [a-z]+-[a-z]+\ndescription: .+\n---\n", text), skill
