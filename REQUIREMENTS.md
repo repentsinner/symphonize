@@ -681,3 +681,32 @@ Enough when:
   through checks written before it was built.
 - Agents working in parallel on one project do not overwrite or block each
   other's work.
+
+## Review at human scale §req:review-at-human-scale
+
+The pipeline opens one PR per batch and waits for a person to approve each
+one. An unattended loop finishes dozens of batches a day, and each PR that
+waits becomes the base of the next (§req:review-not-idle), so the work
+arrives as deep stacks. No person can review, approve and land dozens of
+PRs a day. In practice the maintainer and an agent pick the top of a stack,
+retarget it at the trunk, and carry the lower PRs in with it: the person
+accepts a feature, and the per-batch PRs are bookkeeping.
+
+A batch is the right unit for agent work, because small changes keep agent
+reviewers accurate and reverts clean. It is the wrong unit for a person,
+whose question is whether the product behaves as asked
+(§req:humans-steer-agents-build).
+
+Enough when:
+
+- A person reviews once per finished feature, however many batches the
+  feature took.
+- The review shows the feature's observable behavior with evidence that
+  each item was checked, the decisions left open, and anything that is
+  costly to undo, and a person can accept it without reading the diff.
+- Each batch passes every mechanical gate and an independent review before
+  it joins the feature.
+- A change that is costly to undo (§req:unattended-judgement) reaches a
+  person before it lands on the trunk.
+- A day of unattended work leaves no stack of batch PRs waiting on each
+  other for a person.
