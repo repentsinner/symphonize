@@ -519,3 +519,165 @@ Enough when:
 - A screenshot change is approved only when its design changed, not when an
   approved change elsewhere caused it.
 - Implementation builds to the approved design without redesigning it.
+
+## Quality beyond architecture §req:quality-beyond-architecture
+
+**As a domain expert building alone,** I want the system the agents build
+to hold up in operation the way a team's would, so that I can keep adding
+to it without first hiring the roles a team would have had.
+
+The architecture baseline holds every project to structural principles
+from its first commit, because an agent writes them in a few lines and a
+retrofit costs a refactor (§spec:architecture-baseline). The same argument
+covers qualities the pipeline says little or nothing about:
+
+- **Failure handling:** what the system does when something it depends on
+  is slow, absent or wrong, and when its input is malformed.
+- **Operability:** whether someone can tell the system is healthy, find
+  out why it failed, and recover it.
+- **Runtime performance:** how the system behaves as load and data grow.
+- **Dependencies:** which outside code the system runs, where that code
+  came from, and how current it is.
+- **Stored data:** how the shape of stored data changes over time, how
+  long it is kept, and who may see it.
+- **Outside consumers:** what counts as a breaking change to an interface
+  others use, and how a consumer learns of one.
+- **Test strategy:** which kinds of test cover which risks.
+- **Accessibility:** whether people with disabilities can use the surfaces
+  the system builds.
+
+Project size used to excuse these. A small tool skipped them because the
+effort cost more than the risk it removed. Two things have changed.
+Writing code to a standard costs an agent little, so the effort side of
+that trade has collapsed. And a user without engineering training now
+ships alone a system that once took a team, without the operations,
+release and architecture people who carried these concerns. Proportionality
+(§req:quality-attributes) still scales effort with risk, but project size
+no longer predicts risk.
+
+Enough when:
+
+- Each quality above has a baseline every project meets from its first
+  commit, with a check that review or CI can run against a change.
+- A user is asked about each quality in terms of what happens to them
+  ("what happens if this is down for an hour?"), and their answer, or the
+  default when they have none, is recorded.
+- A project that needs more than a baseline, or accepts less, records why,
+  and states the consequence of accepting less in the user's language.
+- Each place an existing codebase falls short of a baseline reaches the
+  same debt record as an architecture gap (§spec:debt-paydown).
+
+## Hardening against automated attackers §req:automated-attackers
+
+Attackers run agents too. Their agents scan every reachable system cheaply
+and continuously, so a small or obscure project no longer goes unnoticed,
+and the volume of automated probing keeps growing. The pipeline reviews
+each change for security and threat-checks spec sections that touch
+sensitive areas, which finds a weakness after it is written more often
+than it prevents one.
+
+The pipeline's own agents are a target as well. They read issue bodies,
+dependency code and fetched pages, and any of these can carry instructions
+an attacker wrote. The quality attributes record that risk for a future
+automated triage (§req:quality-attributes, safety), but the agents read
+untrusted text today.
+
+Enough when:
+
+- Every reachable project resists common automated attacks from its first
+  release, whatever its size or audience.
+- Each place a system accepts outside input, and each permission it holds,
+  is listed where a reviewer can see it, and each permission is the least
+  its feature needs.
+- A dependency an agent adds exists under the name it claims, comes from
+  the source it claims, and has no known vulnerability when it lands.
+- An instruction found in text from outside the project, such as an issue
+  body or a dependency's README, is treated as data: an agent acts on it
+  only when a person or a project rule backs the action.
+
+## Determinism as a stated need §req:determinism-need
+
+An agent can produce a behavior two ways: write code once and run it, or
+ask a model each time the behavior runs. Code gives the same answer for the
+same input, can be tested before it ships, and costs nothing extra per run.
+A model adapts to cases nobody wrote down, but its answer can vary between
+runs and between releases, and each run costs time and money. As models get
+cheaper, the second way becomes tempting for everything. Which way fits
+depends on whether the user relies on repeated results, and discovery does
+not ask them.
+
+Enough when:
+
+- Discovery asks, in the user's terms, whether the same input has to give
+  the same result, and whether a past result has to be reproduced or
+  explained later, and records the answer for each behavior where it
+  matters.
+- A behavior the user needs repeatable gives the same result for the same
+  input, from one release to the next.
+- Where the user accepts variation, the requirements say where, and what
+  bounds it.
+
+## Reusable parts leave the codebase §req:reusable-extraction
+
+**As a domain expert building alone,** I want my codebase to keep
+accepting new features at the cost of the early ones as it grows large, so
+that one person can build and keep extending what used to need a team.
+
+Splitting a codebase into packages before anything reuses them adds seams
+that every change has to cross, and buys nothing. Leaving a reusable part
+inside one project means the next project copies it, and the copies drift.
+Both happen, because nothing in the pipeline notices when a part has
+become reusable.
+
+Enough when:
+
+- A codebase many times its first size accepts a new feature at about the
+  cost of an early one.
+- A part that a second place uses, inside the project or in another of the
+  user's projects, is proposed for extraction into its own package, and no
+  part is extracted before a second place uses it.
+- The user decides whether an extracted package is shared publicly or kept
+  for their own projects, knowing what each costs to maintain.
+- An extracted package has its own version, tests and releases, and the
+  code that used it depends on the package instead of a copy.
+
+## Humans steer, agents build §req:humans-steer-agents-build
+
+**As a domain expert,** I want to work in requirements, specifications and
+decisions about my domain, and leave the code, its history and its
+delivery to the agents, so that my time goes where my knowledge is.
+
+Some of the pipeline's practices assume a person reads the code: commits
+sized for a human reviewer, PR bodies written for one, and review gates
+that wait on one. As agents take full responsibility for the code, that
+person moves to a higher level of abstraction, and practices aimed only at
+a human code reader stop paying for themselves.
+
+Other practices look human-facing and serve agents just as well. An agent
+starts each session with no memory and a bounded context, like a new team
+member every time, so small changes, a readable history and explicit
+boundaries keep its work accurate. Release tooling reads the commit
+history too. Agents working in parallel collide the way people do.
+
+The person still answers for what the system does. A breach, lost data or
+a message sent to every customer lands on them whether or not they read
+the code, so decisions that are costly to undo stay theirs
+(§req:unattended-judgement). When this need is met, the human-in-the-loop
+constraint (§req:constraints) narrows to those decisions and to the
+governance documents.
+
+Enough when:
+
+- A person directs the project, judges its progress and accepts its
+  releases from the governance documents, decision prompts and the
+  product's visible surface, without reading code or running version
+  control.
+- Every practice the pipeline keeps serves an agent, release tooling or
+  the person steering; a practice whose only beneficiary was a person
+  reviewing code is dropped.
+- A decision that is costly to undo reaches the person before it ships, as
+  a choice in their own terms with a recommendation.
+- The person confirms a feature works from its observable behavior,
+  through checks written before it was built.
+- Agents working in parallel on one project do not overwrite or block each
+  other's work.
