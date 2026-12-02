@@ -5,6 +5,8 @@
 
 ### Features
 
+* land a single-PR spec section without a roadmap entry ([a19cf5e](https://github.com/repentsinner/symphonize/commit/a19cf5e13fab6386fb720595fcd5db5a2d3257c7))
+* land a single-PR spec section without a roadmap entry ([15012dd](https://github.com/repentsinner/symphonize/commit/15012dd136f0b76f84f430f9245f7ac6e5a2b54a))
 * pay down debt inside the pipeline ([c5756c0](https://github.com/repentsinner/symphonize/commit/c5756c07ba4394f7bd3575faa2ad9f4a20640ca4))
 * pay down debt inside the pipeline ([a716125](https://github.com/repentsinner/symphonize/commit/a7161259e53d454a72d69ef072b9996739885fb5))
 
