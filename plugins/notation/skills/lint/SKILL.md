@@ -1,14 +1,13 @@
 ---
 name: lint
-description: Validate governance files (SPEC.md, ROADMAP.md, README.md)
+description: Validate governance files (REQUIREMENTS.md, SPEC.md, ROADMAP.md, README.md)
 ---
 
-Glob for governance files across the directory tree and run
-markdownlint against all matches. Uses the project's
-`.markdownlint.json` if present (markdownlint resolves config by
-walking up the directory tree natively).
+Run the governance contract script that CI runs, so what passes here
+passes there. The script runs markdownlint with the project's
+`.markdownlint.json`, Vale, and the structural checks.
 
-Resolve the governance root before globbing for governance files:
+Resolve the governance root before running the script:
 
 <!-- assembled:governance-root -->
 1. Walk up from the current working directory to find the nearest
