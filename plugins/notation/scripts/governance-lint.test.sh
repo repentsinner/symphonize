@@ -619,6 +619,62 @@ assert_not_contains "code numeric addresses do not fail" "$LINT_OUT" "Positional
 assert_not_contains "fenced README headings do not define slugs" "$LINT_OUT" "README defines §slug"
 
 echo
+echo "== HTML comments =="
+d=$(fixture comment-exemptions)
+cat >> "$d/SPEC.md" <<'SPEC'
+
+<!-- Cite a section as §spec:single-line-placeholder. -->
+
+<!--
+## Heading without a slug
+*Status: complete*
+
+Reference §spec:multi-line-placeholder or §9.9.
+```
+-->
+
+After the comment, §spec:only-section resolves.
+SPEC
+cat > "$d/README.md" <<'README'
+# Fixture
+
+## Usage
+<!-- §spec:readme-placeholder -->
+<!--
+## Fake section §spec:readme-heading-placeholder
+-->
+Use the fixture.
+README
+run_lint "$d"
+assert_status "HTML comments are exempt" 0
+assert_not_contains "a single-line comment reference does not dangle" "$LINT_OUT" "§spec:single-line-placeholder"
+assert_not_contains "a multi-line comment reference does not dangle" "$LINT_OUT" "§spec:multi-line-placeholder"
+assert_not_contains "a commented heading needs no slug" "$LINT_OUT" "heading missing"
+assert_not_contains "a commented numeric address does not fail" "$LINT_OUT" "Positional reference rejected"
+assert_not_contains "a README comment reference does not dangle" "$LINT_OUT" "§spec:readme-placeholder"
+assert_not_contains "a commented README heading defines no slug" "$LINT_OUT" "README defines §slug"
+
+d=$(fixture comment-then-reference)
+cat >> "$d/SPEC.md" <<'SPEC'
+
+<!-- §spec:inline-placeholder --> See §spec:not-defined.
+
+Write `<!--` to open a comment. See §spec:after-code-span.
+
+```html
+<!-- a fenced comment that never closes
+```
+
+See §spec:after-fence.
+SPEC
+run_lint "$d"
+assert_status "a reference outside a comment still fails" 1
+assert_not_contains "the comment on the same line is exempt" "$LINT_OUT" "§spec:inline-placeholder"
+assert_contains "the reference after a closed comment is reported" "$LINT_OUT" "SPEC.md:8: error: Dangling reference §spec:not-defined"
+assert_contains "a code span does not open a comment" "$LINT_OUT" "Dangling reference §spec:after-code-span"
+assert_contains "a fenced comment opener does not open a comment" "$LINT_OUT" "Dangling reference §spec:after-fence"
+
+echo
 echo "== README derivability =="
 d=$(fixture readme-definition)
 cat > "$d/README.md" <<'README'

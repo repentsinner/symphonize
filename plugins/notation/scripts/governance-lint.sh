@@ -320,7 +320,7 @@ fi
 # REQUIREMENTS.md (§req:) and ROADMAP.md (§road:). Deeper headings MAY carry
 # one; the h1 title is exempt. The namespace is flat and unique, every
 # reference resolves to exactly one definition, and positional addressing is
-# rejected. Code spans and fenced blocks are exempt.
+# rejected. Code spans, fenced blocks and HTML comments are exempt.
 section "Heading addressing grammar"
 parser_files=()
 for govfile in "${govfiles[@]:-}"; do
@@ -381,6 +381,48 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
       function strip_code_spans(text) {
         gsub(/`[^`]*`/, "", text)
         return text
+      }
+
+      # Masks HTML comments once, at load, so every pass skips them the way
+      # it skips fences: a scaffolded template documents the slug grammar
+      # with placeholders inside comments. Code spans and fenced lines stay
+      # verbatim, so a literal <!-- there opens no comment, and a fence line
+      # inside a comment comes out blank and toggles no pass.
+      function mask_comments(file, text,    out, i, n, c, found) {
+        if (!comment_open[file] && text ~ /^```/) {
+          comment_fence[file] = !comment_fence[file]
+          return text
+        }
+        if (comment_fence[file]) return text
+
+        out = ""
+        i = 1
+        n = length(text)
+        while (i <= n) {
+          if (comment_open[file]) {
+            found = index(substr(text, i), "-->")
+            if (found == 0) break
+            i += found + 2
+            comment_open[file] = 0
+            continue
+          }
+          c = substr(text, i, 1)
+          if (c == "`") {
+            found = index(substr(text, i + 1), "`")
+            if (found > 0) {
+              out = out substr(text, i, found + 1)
+              i += found + 1
+              continue
+            }
+          } else if (substr(text, i, 4) == "<!--") {
+            comment_open[file] = 1
+            i += 4
+            continue
+          }
+          out = out c
+          i++
+        }
+        return out
       }
 
       function remove_slugs(text) {
@@ -543,7 +585,7 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
       {
         text = $0
         gsub(/\r/, "", text)
-        document_lines[FILENAME, FNR] = text
+        document_lines[FILENAME, FNR] = mask_comments(FILENAME, text)
         document_line_count[FILENAME] = FNR
       }
 
