@@ -66,9 +66,10 @@ Apply these Codex adaptations to the source instructions:
 
 - A reference to `/${group}:{name}` means this skill. Other
   `/<group>:<command>` references mean `$symphonize:<group>-<command>`.
-- `$1` means the user's arguments. Resolve `${{CLAUDE_PLUGIN_ROOT}}` to the
-  installed plugin root's `plugins/{group}` directory. Resolve bundled
-  scripts, templates, and protocols from that directory.
+- `$1` and `$ARGUMENTS` mean the user's arguments. Resolve
+  `${{CLAUDE_PLUGIN_ROOT}}` to the installed plugin root's
+  `plugins/{group}` directory. Resolve bundled scripts, templates, and
+  protocols from that directory.
 - Use Codex worktrees and subagents where available. Do not assume a
   `.claude/worktrees/` directory or a Claude-assigned branch name. Use
   `git worktree list` for discovery.
