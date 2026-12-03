@@ -26,7 +26,8 @@ are read-only context.
 `/plan` reads REQUIREMENTS.md from the trunk, so discovery works from the
 trunk and delivers its document there through a PR. Fetch origin and
 start a worktree from the tip of the integration trunk, the repository's
-own default branch (do not hardcode `main`). Name the branch
+own default branch (do not hardcode `main`). The worktree sits under the
+clone's root even when discovery starts inside another worktree. Name the branch
 `docs/requirements-<slug>`, where the slug names the product or feature
 area in a few kebab-case words, and the worktree after the branch:
 
@@ -36,7 +37,8 @@ trunk="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null |
 [ -z "$trunk" ] && trunk="$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name 2>/dev/null)"
 [ -z "$trunk" ] && trunk=main
 branch="docs/requirements-<slug>"
-wt="$(git rev-parse --show-toplevel)/.claude/worktrees/$(printf %s "$branch" | tr / -)"
+root="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+wt="$root/.claude/worktrees/$(printf %s "$branch" | tr / -)"
 git worktree add -b "$branch" "$wt" "origin/$trunk"
 ```
 
@@ -380,8 +382,12 @@ command.
 git add REQUIREMENTS.md
 git commit -m "docs(requirements): <summary of the change>"
 git push -u origin "$branch"
-gh pr create --base "$trunk" --title "docs(requirements): <summary of the change>" --body "<what the interview captured>"
+gh pr create --base "$trunk" --title "docs(requirements): <summary of the change>" --body-file "$body_file"
 ```
+
+Write the PR body (what the interview captured) to a file and pass it with
+`--body-file`, so quotes or `$(` in the user's words reach GitHub as text
+and never run in the shell.
 
 ## Communication Guidelines
 
