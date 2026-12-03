@@ -383,17 +383,19 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
         return text
       }
 
-      # Masks HTML comments once, at load, so every pass skips them the way
-      # it skips fences: a scaffolded template documents the slug grammar
-      # with placeholders inside comments. Code spans and fenced lines stay
-      # verbatim, so a literal <!-- there opens no comment, and a fence line
-      # inside a comment comes out blank and toggles no pass.
-      function mask_comments(file, text,    out, i, n, c, found) {
+      # Normalises each line once, at load, so every pass reads the same
+      # text: fenced blocks and HTML comments come out blank, and code spans
+      # stay verbatim for strip_code_spans. A scaffolded template documents
+      # the slug grammar with placeholders inside comments, so comments are
+      # exempt the way fences are. A literal <!-- inside a code span or a
+      # fence opens no comment.
+      function mask_line(file, text,    out, i, n, found) {
         if (!comment_open[file] && text ~ /^```/) {
-          comment_fence[file] = !comment_fence[file]
-          return text
+          fenced[file] = !fenced[file]
+          return ""
         }
-        if (comment_fence[file]) return text
+        if (fenced[file]) return ""
+        if (!comment_open[file] && !index(text, "<!--")) return text
 
         out = ""
         i = 1
@@ -406,20 +408,17 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
             comment_open[file] = 0
             continue
           }
-          c = substr(text, i, 1)
-          if (c == "`") {
-            found = index(substr(text, i + 1), "`")
-            if (found > 0) {
-              out = out substr(text, i, found + 1)
-              i += found + 1
-              continue
-            }
-          } else if (substr(text, i, 4) == "<!--") {
+          if (match(substr(text, i), /^`[^`]*`/)) {
+            out = out substr(text, i, RLENGTH)
+            i += RLENGTH
+            continue
+          }
+          if (substr(text, i, 4) == "<!--") {
             comment_open[file] = 1
             i += 4
             continue
           }
-          out = out c
+          out = out substr(text, i, 1)
           i++
         }
         return out
@@ -447,16 +446,11 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
         }
       }
 
-      function pass_one(file, prefix,    i, text, in_fence) {
+      function pass_one(file, prefix,    i, text) {
         emit_check(file)
-        in_fence = 0
         for (i = 1; i <= document_line_count[file]; i++) {
           text = document_lines[file, i]
-          if (text ~ /^```/) {
-            in_fence = !in_fence
-            continue
-          }
-          if (in_fence || text !~ /^##+ /) continue
+          if (text !~ /^##+ /) continue
 
           if (text ~ /^#+ [0-9]+(\.[0-9]+)*[. ]/) {
             emit_finding("error", file, i, "Positional heading rejected (numeric ordinal): " text)
@@ -469,15 +463,9 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
         }
       }
 
-      function pass_two(file,    i, text, stripped, scan, in_fence) {
-        in_fence = 0
+      function pass_two(file,    i, text, stripped, scan) {
         for (i = 1; i <= document_line_count[file]; i++) {
           text = document_lines[file, i]
-          if (text ~ /^```/) {
-            in_fence = !in_fence
-            continue
-          }
-          if (in_fence) continue
 
           stripped = strip_code_spans(text)
           if (stripped ~ /§[0-9]/) {
@@ -505,20 +493,14 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
           "Section \047" bare "\047 cites no §reference — orientation needs none, but an assertion belongs in a governance file (§spec:readme-derivable)")
       }
 
-      function pass_three(file,    i, text, stripped, in_fence, rest, ref, key, count) {
+      function pass_three(file,    i, text, stripped, rest, ref, key, count) {
         emit_check(file " derivability")
         readme_file = file
         readme_section = ""
         readme_section_line = 0
         readme_section_refs = 0
-        in_fence = 0
         for (i = 1; i <= document_line_count[file]; i++) {
           text = document_lines[file, i]
-          if (text ~ /^```/) {
-            in_fence = !in_fence
-            continue
-          }
-          if (in_fence) continue
 
           stripped = strip_code_spans(text)
           if (stripped ~ /^## /) {
@@ -585,7 +567,7 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
       {
         text = $0
         gsub(/\r/, "", text)
-        document_lines[FILENAME, FNR] = mask_comments(FILENAME, text)
+        document_lines[FILENAME, FNR] = mask_line(FILENAME, text)
         document_line_count[FILENAME] = FNR
       }
 
