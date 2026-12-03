@@ -79,11 +79,7 @@ Governance-lint passes.
 `plugins/conduct/hooks/reconcile-repo-state.test.sh` and
 `plugins/notation/scripts/governance-lint.test.sh` — pass or fail
 unobserved. Add a job that runs every `*.test.sh` and fails on any
-non-zero exit. Blocked on the reconcile suite first: it reports three
-failures locally, in fixtures whose commits a contributor's global
-`core.hooksPath` can reject, and a suite that fails on a developer
-machine cannot gate CI until it is hermetic. Diagnose those three,
-then wire the job. §spec:reusable-ci
+non-zero exit. §spec:reusable-ci
 
 **Verify:** Run each suite on a machine carrying a global `commit-msg`
 hook that enforces conventional commits, and confirm both pass — the
