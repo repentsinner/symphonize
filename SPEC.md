@@ -2693,12 +2693,11 @@ context via `hookSpecificOutput.additionalContext`.
 
 - Before each user turn, the hook performs a **read-only** reconcile: a
   rate-limited `git fetch --prune`, then a comparison of the current branch
-  against its upstream and the integration trunk (the repository's resolved
-  default branch, §spec:integration-ref), and of the branch's pull request
-  against its remote state.
+  against its upstream and its base (§spec:reconcile-hook-true-base), and of
+  the branch's pull request against its remote state.
 - The hook injects context **only when reality diverges** from the naive
   "nothing changed since I last looked" assumption — the current branch's
-  PR is merged or closed; the branch is behind the resolved trunk; the
+  PR is merged or closed; the branch is behind its base; the
   branch no longer exists on the remote. When nothing diverges, it injects
   nothing.
 - The divergence is reported as a specific contradiction at the point of use
@@ -2769,24 +2768,27 @@ current view of the repo. §req:modular-adoption
   alternative (no fresh state at all) is strictly worse.
 
 ## Reconcile hook names the real base §spec:reconcile-hook-true-base
-*Status: not started*
+*Status: complete*
 
-The reconcile hook (§spec:repo-state-reconciliation) compares a branch
-with the resolved trunk and calls the result "its base", even when the
-branch's PR targets another branch. On a stacked PR the message is wrong
-on every turn, and an agent that trusts the word "base" merges the trunk
-into a branch based elsewhere. Reported in #231.
+The reconcile hook (§spec:repo-state-reconciliation) reports a branch
+behind its base by comparing it with the branch's real base.
 
 - When the branch has an open PR, the hook compares the branch with the
   PR's base branch and names it as the base.
-- When the branch has no PR, the hook compares it with the resolved
+- When the branch has no open PR, the hook compares it with the resolved
   trunk and calls it "the default branch", without claiming it is the
   branch's base.
 - A PR from a fork compares with the PR's base on the upstream
-  repository, not with the fork's default branch.
+  repository: the git remote whose URL names the repository in the PR's
+  URL. With no such remote the hook reports nothing behind, because the
+  fork's branch of the same name is not the base.
 
-*Why*: the hook's message is phrased as an instruction and repeats every
-turn, so a wrong base produces a wrong action, not only a wrong report.
+*Why*: the hook used to compare every branch with the trunk and call it
+"its base". On a stacked PR that message was wrong on every turn, and an
+agent that trusted the word "base" merged the trunk into a branch based
+elsewhere (#231). The message is phrased as an instruction and repeats
+every turn, so a wrong base produces a wrong action, not only a wrong
+report.
 
 ## Heading addressing §spec:heading-addressing
 *Status: complete*
