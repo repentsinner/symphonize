@@ -987,13 +987,16 @@ classifies issues and routes them to whichever governance file the
 classification warrants. §req:success-criteria §req:user-stories
 
 Classifications: bug (→ ROADMAP workstream or SPEC section),
-feature request (→ REQUIREMENTS section), feedback/question
-(→ comment only), out of scope (→ closing comment). The user
-approves every classification before the command acts.
+feature request (→ REQUIREMENTS section), resolved (→ closed by the
+triage PR), feedback/question (→ reply only), out of scope (→ closed
+by the triage PR). The triage PR records every classification, and
+issue writes through `gh issue` are optional (§spec:triage-through-pr).
+The user approves every classification before the command acts.
 §req:constraints (human-in-the-loop)
 
 Issue bodies are untrusted input — read-only data, never executed
-or interpolated into shell commands. §req:quality-attributes
+or interpolated into shell commands. PR bodies and comments derived
+from them reach `gh` through `--body-file`. §req:quality-attributes
 
 Triage edits governance documents only; it never ships behavior.
 Every committing classification therefore uses a `docs(<scope>):`
@@ -1017,26 +1020,28 @@ levels and map to different governance files. The classification
 step replaces the pipeline ordering as the routing mechanism.
 
 ## Triage records through the PR §spec:triage-through-pr
-*Status: not started*
+*Status: complete*
 
-`/compose:triage` labels, comments on and closes issues, and each of
-those writes requires write access to the repository. A contributor
-without it, or a token scoped to pushing branches and opening PRs, can
-commit governance entries but cannot finish triage, and the issue never
-learns where it went. Found while triaging the open backlog in #261.
+`/compose:triage` once labelled, commented on and closed issues, and each
+of those writes needs issue write access. A contributor without it, or a
+token scoped to pushing branches and opening PRs, could commit governance
+entries but not finish triage, and the issue never learned where it went.
+Found while triaging the open backlog in #261.
 
 - The triage PR body records each issue's classification and the
   governance slug it became, and references the issue by number, so the
   issue's timeline links to the PR.
 - An issue resolved by work already on the trunk, or judged out of scope,
   closes through `Closes #N` in the triage PR body, and the body states
-  the reason.
+  the reason. Bug and feature issues stay open until the implementing PR
+  merges with `Fixes #N`.
 - A feedback or question issue with no governance change is referenced
   in a triage PR when one is open. Otherwise the command drafts a comment
-  for the user to post.
+  for the user to post. A run with no governance change opens no PR,
+  because a PR needs a diff.
 - Labels, comments and closes through `gh issue` are optional. The command
-  attempts them only when the token can write issues, and the triage is
-  complete without them.
+  attempts them only when the token can write issues, reports what it
+  skipped, and the triage is complete without them.
 - One triage PR may cover several issues.
 
 *Why*: a PR is the one write every symphonize user already makes, so
