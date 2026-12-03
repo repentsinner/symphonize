@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.24](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.23...conduct--v0.2.24) (2026-12-03)
+
+
+### Bug Fixes
+
+* **conduct:** check a reviewed PR out into its own worktree ([b535dbc](https://github.com/repentsinner/symphonize/commit/b535dbcf01cc1cf37a551fa283e36f9e6acbf137))
+* **conduct:** check a reviewed PR out into its own worktree ([f85b99b](https://github.com/repentsinner/symphonize/commit/f85b99b3413ec4551ab7ddb48ac94a42f8e05bed)), closes [#187](https://github.com/repentsinner/symphonize/issues/187)
+
+## [0.2.23](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.22...conduct--v0.2.23) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* **conduct:** Synchronize symphonize-plugins versions
+
 ## [0.2.22](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.21...conduct--v0.2.22) (2026-12-02)
 
 

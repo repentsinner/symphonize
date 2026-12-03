@@ -1,19 +1,5 @@
 # symphonize — Roadmap
 
-## Batch isolation hardening §road:batch-isolation
-
-### Check a delivered PR out for testing §road:review-checkout
-
-`/conduct:review` (`plugins/conduct/skills/review/SKILL.md`) checks the
-PR out into a readable worktree and prints its path. Reported in #187.
-§spec:batch-isolation
-
-**Verify:** In a clone with an uncommitted change on the trunk, run
-`/conduct:next`; confirm the change survives, the local trunk ref is
-unmoved, and `git worktree list` shows only readable names. Run
-`/conduct:review <PR>`; confirm it prints a readable worktree path
-holding the PR's head. Governance-lint passes.
-
 ## Batch delivery branch-type inference §road:batch-branch-type
 
 ### Infer delivered branch and PR title type from batch commits §road:batch-delivery-type-inference

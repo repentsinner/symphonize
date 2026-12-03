@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.24](https://github.com/repentsinner/symphonize/compare/notation--v0.2.23...notation--v0.2.24) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* **notation:** Synchronize symphonize-plugins versions
+
+## [0.2.23](https://github.com/repentsinner/symphonize/compare/notation--v0.2.22...notation--v0.2.23) (2026-12-03)
+
+
+### Bug Fixes
+
+* **notation:** describe /notation:lint as running the CI script ([1e550c1](https://github.com/repentsinner/symphonize/commit/1e550c11c8963bcf1d315de4f1ad81e908ab1dc1))
+* reconcile stale spec status and Codex drift ([15db2df](https://github.com/repentsinner/symphonize/commit/15db2dfe45f3c36e6264e35d2c032eaa4673f39f))
+
 ## [0.2.22](https://github.com/repentsinner/symphonize/compare/notation--v0.2.21...notation--v0.2.22) (2026-12-02)
 
 

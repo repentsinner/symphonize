@@ -1,7 +1,7 @@
 ---
 name: review
 argument-hint: [PR number or URL]
-description: Integrate a PR — resolve conflicts and check out the branch locally for testing
+description: Integrate a PR — resolve conflicts and check the branch out into a worktree for testing
 ---
 
 ## Responsibility
@@ -10,7 +10,7 @@ description: Integrate a PR — resolve conflicts and check out the branch local
 "are we building it right" at the mechanical level — getting a PR
 from `/next` or `/orchestrate` into a state where it can land. It
 resolves conflicts with the integration trunk, rebases, and checks
-out the branch locally so the user (or the taste half of review) can
+the branch out into its own worktree so the user (or the taste half of review) can
 exercise it.
 
 The correctness/taste half — summarizing changes against the spec
@@ -32,7 +32,31 @@ the compose half to judge whether the change is correct.
    URL). Otherwise, list open PRs (`gh pr list --state open
    --author @me`) and ask the user which one to review.
 
-2. **Resolve conflicts.** Resolve the integration trunk from the
+2. **Check the PR out into its own worktree.** Every step that touches
+   the branch runs there, so the user's main checkout keeps its branch
+   and its uncommitted changes (§spec:batch-isolation). Reuse the
+   worktree that already holds the branch, such as the one
+   `/conduct:next` left after delivery; otherwise add one named after
+   the branch, with `/` replaced by `-`:
+
+   ```sh
+   branch="$(gh pr view <number> --json headRefName -q .headRefName)"
+   root="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+   wt="$(git worktree list --porcelain | awk -v b="refs/heads/$branch" '
+     /^worktree /{p=substr($0,10)} $0=="branch "b{print p; exit}')"
+   if [ -z "$wt" ]; then
+     wt="$root/.claude/worktrees/$(printf %s "$branch" | tr / -)"
+     git worktree add -q --detach "$wt" && (cd "$wt" && gh pr checkout <number>)
+   fi
+   echo "$wt"
+   ```
+
+   `gh pr checkout` runs inside the new worktree, so it handles a PR
+   from a fork the same way it does in a normal checkout. If a reused
+   worktree has uncommitted changes, report them and stop before step 3;
+   they belong to whoever left them.
+
+3. **Resolve conflicts.** Resolve the integration trunk from the
    repository's own default branch (do not hardcode `main`):
 
    ```sh
@@ -41,19 +65,14 @@ the compose half to judge whether the change is correct.
    [ -z "$trunk" ] && trunk=main
    ```
 
-   Check if the PR has merge conflicts with `origin/$trunk`. If so,
-   check out the branch, rebase onto `origin/$trunk`, resolve
-   conflicts, and force-push. Warn the user before force-pushing.
-   For symphonize's own repository the trunk resolves to `main`.
+   Check if the PR has merge conflicts with `origin/$trunk`. If so, in
+   `$wt`, rebase onto `origin/$trunk`, resolve conflicts, and
+   force-push. Warn the user before force-pushing. For symphonize's own
+   repository the trunk resolves to `main`.
 
-3. **Check out locally.** Switch to the PR branch so the user
-   can run the application and test.
-   ```
-   gh pr checkout <number>
-   ```
-
-4. **Hand off to verification.** Once the branch is checked out
-   clean and conflict-free, the taste half (`/compose:review`)
+4. **Hand off to verification.** Print the worktree path, so the user
+   can `cd` there to run the application and test. Once the branch is
+   checked out clean and conflict-free, the taste half (`/compose:review`)
    summarizes the changes and guides the user through the
    roadmap verification criteria.
 
@@ -63,6 +82,8 @@ the compose half to judge whether the change is correct.
   verification criteria — that's `/compose:review`'s taste half
 - Does not approve or merge the PR — that's the user's decision
 - Does not run automated tests — CI handles that
+- Does not switch the user's main checkout — the branch lives in its
+  own worktree
 - Does not modify code — if fixes are needed, the user decides
   whether to fix inline or send back to `/next`
 
