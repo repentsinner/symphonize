@@ -1,6 +1,6 @@
 ---
 name: notation-lint
-description: Validate governance files (SPEC.md, ROADMAP.md, README.md)
+description: Validate governance files (REQUIREMENTS.md, SPEC.md, ROADMAP.md, README.md)
 ---
 
 # notation:lint

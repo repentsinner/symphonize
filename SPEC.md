@@ -1,7 +1,7 @@
 # symphonize — Specification
 
 ## Plugin commands §spec:plugin-commands
-*Status: in progress*
+*Status: complete*
 
 Symphonize provides Claude Code plugin commands that operate on
 the governance file loop (REQUIREMENTS.md → SPEC.md → ROADMAP.md
@@ -25,7 +25,8 @@ grouped here by plugin:
 - `/conduct:clean` — post-merge cleanup
 - `/symphonize:feedback` — submit feedback to symphonize
 
-`/symphonize:yolo`, the full-pipeline one-shot, is planned — §spec:yolo-mode.
+`/symphonize:yolo`, the full-pipeline one-shot, has its own section
+(§spec:yolo-mode).
 
 ## Governance lint command §spec:governance-lint
 *Status: complete*
@@ -209,18 +210,22 @@ that scaffolds governance files and CI workflows into a target project.
 
 The command creates:
 
-- `SPEC.md` — skeleton with section 1 and status line
-- `ROADMAP.md` — empty with format instructions as comments
-- `CHANGELOG.md` — with `## [Unreleased]` section
+- `SPEC.md`, `ROADMAP.md` and `REQUIREMENTS.md` — skeletons with one
+  slug-suffixed section each and the format rules as comments; the SPEC.md
+  section carries a status line
+- `CHANGELOG.md` — a Keep a Changelog skeleton
 - `.markdownlint.json` — default config
+- `.vale.ini` and the `Requirements` Vale style (§spec:prose-linting)
 - `.github/workflows/governance-lint.yml` — caller workflow
   referencing `repentsinner/symphonize/.github/workflows/governance-lint.yml@notation--v0`
 - Release-automation files for the adopter's chosen tool — the set
   depends on the choice (§spec:release-automation-options): flywheel
   workflows + `.flywheel.yml`, release-please workflows + config and
   manifest, or no files for manual.
-- `.githooks/pre-commit` — runs markdownlint on staged governance
-  files
+- `.github/dependabot.yml` — keeps the scaffolded workflows' action pins
+  current
+- `.githooks/pre-commit` — runs the governance lint script on staged
+  governance files (§spec:precommit-finds-lint)
 
 The command activates hooks for the current checkout via
 `git config core.hooksPath .githooks`. Hook scripts are tracked;
@@ -947,24 +952,24 @@ natively. The switch removes:
   negligible compared to main-turn spend.
 
 ## Governance consistency §spec:governance-consistency
-*Status: in progress*
+*Status: complete*
 
-Governance files, commands, and scaffolding templates are
-internally consistent. Specifically:
+Governance files, commands, and scaffolding templates agree with each
+other:
 
-- init.md scaffolding templates match the format rules
-  governance-lint enforces (slug-style headings, status lines,
-  `§prefix:slug` suffixes)
-- `plugins/symphonize/skills/discover/SKILL.md` documents the standard REQUIREMENTS.md
-  sections inline
-- The lint command documents which checks it runs vs. which
-  checks CI runs (lint is a subset of governance-lint.yml)
-- The governance files table is consistent across README.md and
-  SPEC.md (four files, same descriptions)
-- markdownlint globs include REQUIREMENTS.md and CHANGELOG.md
+- The `/notation:init` templates follow the format rules governance-lint
+  enforces: slug-suffixed headings, status lines, `§prefix:slug` suffixes.
+- `/compose:discover` documents the standard REQUIREMENTS.md sections
+  inline (§spec:requirements-discovery).
+- `/notation:lint` runs the same script CI runs, and says when a local
+  run skips a check CI requires (§spec:governance-lint).
+- README.md and SPEC.md list the same four governance files, each table
+  describing them from its own reader's angle.
+- Markdown lint covers every governance file except CHANGELOG.md, which
+  its generator owns (§spec:notation-contract).
 
-**Why:** inconsistencies between documents erode trust. An agent
-that reads init.md and the authoring commands should not get
+**Why:** inconsistencies between documents erode trust. An agent that
+reads the scaffolding templates and the authoring commands should not get
 conflicting instructions.
 
 ## Issue triage command §spec:issue-triage

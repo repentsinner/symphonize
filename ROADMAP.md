@@ -281,3 +281,35 @@ merge, make the trunk's CI fail and run `/conduct:next`; confirm it
 reverts the merge before other work, then dispatches a repair batch.
 Confirm `/compose:plan` reports the merges made without a person.
 Governance-lint passes.
+
+## Codex support checks §road:codex-support-checks
+
+### Check the Codex workflows against their Claude sources §road:codex-drift-check
+
+`tools/test-codex-plugin.py` fails when a behavior `codex-src/next.md` or
+`codex-src/batch-agent.md` states disagrees with
+`plugins/conduct/skills/next/SKILL.md` or
+`plugins/conduct/protocols/batch-agent.md`, keyed on a list of shared
+rules both copies name. §spec:codex-support
+
+### Resolve adapter paths from an installed package §road:codex-installed-paths
+
+`tools/test-codex-plugin.py` installs the built package into a temporary
+Codex plugin cache and confirms each adapter's source path resolves
+there. Depends on §road:codex-drift-check. §spec:codex-support
+
+### Report missing Codex capabilities before changing the project §road:codex-capability-preflight
+
+The adapter body `tools/build-codex-plugin.py` writes checks for each
+operation a workflow needs (a git remote, linked worktrees, an
+authenticated `gh`) and reports the missing ones before any change.
+Depends on §road:codex-installed-paths. §spec:codex-support
+
+**Verify:** Edit the section-branch cleanup rule in
+`plugins/conduct/skills/next/SKILL.md` only, run
+`tools/test-codex-plugin.py`, and confirm it fails naming the rule; make
+the same edit in `codex-src/next.md` and confirm it passes. Confirm the
+test reports each adapter path resolved from the temporary install. In a
+directory with no git remote and no `gh` login, run `conduct-next` under
+Codex and confirm it lists both missing capabilities and changes no file.
+CI's Codex package step and governance-lint pass.
