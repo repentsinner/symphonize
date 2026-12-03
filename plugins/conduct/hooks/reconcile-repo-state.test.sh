@@ -296,7 +296,9 @@ cat >"$GNUSTAT_BIN/stat" <<EOF
 # GNU coreutils emulator: -c %Y works; -f %m is --file-system (prints a block,
 # exits non-zero against a regular file).
 if [ "\$1" = "-c" ]; then
-  exec "$REAL_STAT" -f %m "\$3"
+  # Read the mtime with whichever form the host stat speaks, GNU first.
+  "$REAL_STAT" -c %Y "\$3" 2>/dev/null || exec "$REAL_STAT" -f %m "\$3"
+  exit 0
 fi
 if [ "\$1" = "-f" ]; then
   echo "  File: \"\$3\""
@@ -312,7 +314,11 @@ chmod +x "$GNUSTAT_BIN/stat"
 # $work — e.g. /tmp vs /private/tmp on macOS), so derive the key the same way.
 mkdir -p "$STAMP_DIR"
 stamp_top="$(tgit -C "$work" rev-parse --show-toplevel)"
-key="$(printf '%s' "$stamp_top" | shasum | cut -d' ' -f1)"
+if command -v shasum >/dev/null 2>&1; then
+  key="$(printf '%s' "$stamp_top" | shasum | cut -d' ' -f1)"
+else
+  key="$(printf '%s' "$stamp_top" | sha1sum | cut -d' ' -f1)"
+fi
 : >"$STAMP_DIR/$key"
 
 out="$(printf '{"hook_event_name":"UserPromptSubmit","cwd":"%s","prompt":"hi"}' "$work" |
