@@ -75,12 +75,6 @@ Apply these Codex adaptations to the source instructions:
 - The package has no automatic hook. Check repo state explicitly before
   changing an existing project. No `/goal` turn loop runs in Codex.
 """
-        if group == "notation" and name == "init":
-            body += """
-When the source creates `.githooks/pre-commit`, replace its Claude cache
-search with `$HOME/.codex/plugins/cache/*/*/*/plugins/notation/scripts/governance-lint.sh`.
-The `GOVERNANCE_LINT` override remains valid.
-"""
         if group == "conduct" and name == "clean":
             body += """
 For both cleanup modes, remove only worktrees known to belong to a completed

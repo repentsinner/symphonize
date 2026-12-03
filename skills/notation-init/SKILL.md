@@ -26,7 +26,3 @@ Apply these Codex adaptations to the source instructions:
   `git worktree list` for discovery.
 - The package has no automatic hook. Check repo state explicitly before
   changing an existing project. No `/goal` turn loop runs in Codex.
-
-When the source creates `.githooks/pre-commit`, replace its Claude cache
-search with `$HOME/.codex/plugins/cache/*/*/*/plugins/notation/scripts/governance-lint.sh`.
-The `GOVERNANCE_LINT` override remains valid.

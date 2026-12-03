@@ -285,14 +285,19 @@ assert_contains 'Git selection errors are reported' "$LINT_OUT" 'cannot select f
 
 echo
 echo "== pre-commit template selection =="
+# Copies the hook template /notation:init scaffolds into repository $1.
+install_hook() {
+  awk '
+    /^Create `.githooks\/pre-commit`:/ { found = 1; next }
+    found && /^```bash/ { copy = 1; next }
+    copy && /^```/ { exit }
+    copy { print }
+  ' "$SCRIPT_DIR/../skills/init/SKILL.md" > "$1/.git/hooks/pre-commit"
+  chmod +x "$1/.git/hooks/pre-commit"
+}
+
 d=$(fixture hook-exclusions)
-awk '
-  /^Create `.githooks\/pre-commit`:/ { found = 1; next }
-  found && /^```bash/ { copy = 1; next }
-  copy && /^```/ { exit }
-  copy { print }
-' "$SCRIPT_DIR/../skills/init/SKILL.md" > "$d/.git/hooks/pre-commit"
-chmod +x "$d/.git/hooks/pre-commit"
+install_hook "$d"
 
 GOVERNANCE_LINT="$TEST_ROOT/hook-lint"
 HOOK_LOG="$TEST_ROOT/hook.log"
@@ -341,6 +346,91 @@ LINT_STATUS=$?
 assert_status 'a staged nested SPEC triggers lint and fails on governance errors' 1
 assert_contains 'the hook reports nested governance errors' "$LINT_OUT" 'invalid or missing status line'
 unset GOVERNANCE_LINT HOOK_LOG HOOK_LINT HOOK_LINT_PATH
+
+echo
+echo "== pre-commit plugin cache search =="
+# The hook runs outside Claude Code, so it finds the script by searching a
+# fake $HOME laid out like the real plugin cache. Each stub records its own
+# name and arguments, which tells the test which installed copy ran.
+CACHE_LOG="$TEST_ROOT/cache.log"
+export CACHE_LOG
+
+# Installs a stub lint script at <tool>/plugins/cache/<relative path>/scripts
+# under home $1, where <tool> is $3 and defaults to .claude.
+install_cached_lint() {
+  local dir="$1/${3:-.claude}/plugins/cache/$2/scripts"
+  mkdir -p "$dir"
+  cat > "$dir/governance-lint.sh" <<EOF
+#!/bin/sh
+echo "ran $2 \$*" > "\$CACHE_LOG"
+EOF
+  chmod +x "$dir/governance-lint.sh"
+}
+
+# Runs the hook in $1 with $HOME set to $2 and no GOVERNANCE_LINT override,
+# and records which stub ran in CACHE_RAN.
+run_cached_hook() {
+  rm -f "$CACHE_LOG"
+  LINT_OUT="$(cd "$1" && env -u GOVERNANCE_LINT HOME="$2" .git/hooks/pre-commit 2>&1)"
+  LINT_STATUS=$?
+  CACHE_RAN="$(cat "$CACHE_LOG" 2>/dev/null)"
+}
+
+d=$(fixture hook-cache)
+install_hook "$d"
+git -C "$d" add SPEC.md
+
+flat_home="$TEST_ROOT/home-flat"
+install_cached_lint "$flat_home" mkt/notation
+run_cached_hook "$d" "$flat_home"
+assert_status 'the hook runs a script in the flat cache layout' 0
+assert_contains 'the flat layout is found' "$CACHE_RAN" 'ran mkt/notation '
+
+ver_home="$TEST_ROOT/home-versioned"
+for version in 0.2.9 0.2.10 0.2.2; do
+  install_cached_lint "$ver_home" "mkt/notation/$version"
+done
+install_cached_lint "$ver_home" mkt/notation
+install_cached_lint "$ver_home" other/notation/0.1.99
+run_cached_hook "$d" "$ver_home"
+assert_status 'the hook runs a script in the versioned cache layout' 0
+assert_contains 'the highest version runs, ordered numerically' "$CACHE_RAN" 'ran mkt/notation/0.2.10 '
+assert_not_contains 'the hook does not report the plugin missing' "$LINT_OUT" 'not found'
+
+install_cached_lint "$ver_home" mkt/notation/0.2.10-0123456789ab
+run_cached_hook "$d" "$ver_home"
+assert_contains 'a commit-suffixed directory outranks its bare release' \
+  "$CACHE_RAN" 'ran mkt/notation/0.2.10-0123456789ab '
+
+install_cached_lint "$ver_home" mkt/notation/0.2.9-fedcba987654
+run_cached_hook "$d" "$ver_home"
+assert_contains 'a suffix does not lift an older release' \
+  "$CACHE_RAN" 'ran mkt/notation/0.2.10-0123456789ab '
+
+install_cached_lint "$ver_home" mkt/notation/0.3.0/plugins/notation .codex
+run_cached_hook "$d" "$ver_home"
+assert_contains 'the Codex cache ranks by the same rule' \
+  "$CACHE_RAN" 'ran mkt/notation/0.3.0/plugins/notation '
+
+run_cached_hook "$d" "$TEST_ROOT/home-empty"
+assert_status 'an absent plugin skips without blocking' 0
+assert_contains 'an absent plugin is reported' "$LINT_OUT" 'notation plugin not found'
+
+run_cached_hook "$d" "$flat_home"
+assert_contains 'without a caller workflow the README profile is skipped' \
+  "$CACHE_RAN" 'ran mkt/notation --readme-type '
+mkdir -p "$d/.github/workflows"
+cat > "$d/.github/workflows/governance-lint.yml" <<'EOF'
+jobs:
+  lint:
+    uses: repentsinner/symphonize/.github/workflows/governance-lint.yml@notation--v0
+    with:
+      readme-type: "application"
+EOF
+run_cached_hook "$d" "$flat_home"
+assert_contains 'the hook passes the README profile the caller workflow sets' \
+  "$CACHE_RAN" 'ran mkt/notation --readme-type application'
+unset CACHE_LOG CACHE_RAN
 
 echo "== valid roots and input forms =="
 d=$(fixture valid-library)
