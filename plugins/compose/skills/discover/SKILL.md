@@ -117,7 +117,7 @@ heading:
 | User stories | `§req:user-stories` | Concrete workflows in the user's language |
 | Quality attributes | `§req:quality-attributes` | Non-functional expectations: performance, security, reliability, accessibility, scalability |
 | Constraints | `§req:constraints` | Technical, business, and regulatory bounds on the solution space |
-| Priorities | `§req:priorities` | Must-have vs. nice-to-have, ordered by user impact |
+| Priorities | `§req:priorities` | Outcomes ranked by user impact, must-have before nice-to-have |
 
 Order matters: success criteria come before user stories. Define "done"
 before exploring "how." Adapt slugs and add subsections as needed. The
@@ -125,6 +125,12 @@ document stays in the user's problem space — no solution design, no
 architecture, no implementation details. Translation to solution space
 happens in `/plan` (architecture → SPEC.md) and `/roadmap`
 (workstreams → ROADMAP.md).
+
+REQUIREMENTS.md records no implementation status. Leave out "shipped",
+"in progress", "ongoing", checkboxes, and release versions, in
+Priorities and every other section. SPEC.md status lines and ROADMAP.md
+track what is built. The problem a requirement describes stays the same
+when a feature ships, and status kept in two places drifts.
 
 ### Acceptance before exploration
 
@@ -333,7 +339,9 @@ solution space.
 
 ## Priorities §req:priorities
 
-Must-have vs. nice-to-have, ordered by user impact.
+Outcomes the user needs, ranked by impact, must-have before
+nice-to-have, each with the reason for its rank. No build status:
+SPEC.md and ROADMAP.md track what has shipped.
 ```
 
 Adapt slugs and add subsections as the interview warrants. The document

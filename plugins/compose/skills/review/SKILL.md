@@ -43,6 +43,12 @@ change is correct and worth landing.
      skipped test, or a skip with no recorded gap in
      `§spec:architecture`? Each is a finding. Report the PR's debt
      line to the user in one sentence. §spec:debt-ratchet
+   - Does REQUIREMENTS.md on the PR branch record build status,
+     such as "shipped", "in progress", "ongoing", a checkbox, or a
+     release version? Each is a finding, with the line. SPEC.md
+     status lines and ROADMAP.md track build status, and a
+     requirement stays the same when a feature ships.
+     §spec:timeless-requirements
 
 3. **Extract verification criteria.** Read ROADMAP.md (from the
    PR branch) for `**Verify:**` blocks in the relevant sections.
