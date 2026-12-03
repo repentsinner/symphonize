@@ -1,6 +1,6 @@
 ---
 name: compose-triage
-description: Classify a GitHub issue and route it to the appropriate governance file
+description: Classify GitHub issues and route them to the appropriate governance file
 ---
 
 # compose:triage
