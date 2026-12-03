@@ -636,20 +636,18 @@ it. Reported in #186.
 a document that is not committed breaks the handoff.
 
 ## Requirements carry no build status §spec:timeless-requirements
-*Status: not started*
-
-`/compose:discover` drafts Priorities with build status ("shipped",
-"ongoing") that SPEC.md status lines and ROADMAP.md already track.
-Reported in #191; the modal-verb half of that issue is covered by the
-prose-style fragment.
+*Status: complete*
 
 - `/compose:discover` states that REQUIREMENTS.md records no
   implementation status, and drafts Priorities as outcomes ranked by
   impact.
-- `/compose:review` reports build status found in REQUIREMENTS.md.
+- `/compose:review` reports build status found in REQUIREMENTS.md on the
+  PR branch as a finding.
 
 *Why*: REQUIREMENTS.md describes the problem, which does not change when
-a feature ships. Status in two places drifts.
+a feature ships. SPEC.md status lines and ROADMAP.md already track build
+status, and status kept in two places drifts. `/compose:discover` once
+drafted Priorities with "shipped" and "ongoing" (#191).
 
 ## Specs are written compressed §spec:write-compressed
 *Status: not started*
