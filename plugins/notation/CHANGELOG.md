@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.24](https://github.com/repentsinner/symphonize/compare/notation--v0.2.23...notation--v0.2.24) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* **notation:** Synchronize symphonize-plugins versions
+
 ## [0.2.23](https://github.com/repentsinner/symphonize/compare/notation--v0.2.22...notation--v0.2.23) (2026-12-03)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.24](https://github.com/repentsinner/symphonize/compare/symphonize--v0.2.23...symphonize--v0.2.24) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* **symphonize:** Synchronize symphonize-plugins versions
+
 ## [0.2.23](https://github.com/repentsinner/symphonize/compare/symphonize--v0.2.22...symphonize--v0.2.23) (2026-12-03)
 
 

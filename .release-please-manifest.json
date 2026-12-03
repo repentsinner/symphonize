@@ -1,6 +1,6 @@
 {
-  "plugins/notation": "0.2.23",
-  "plugins/compose": "0.2.23",
-  "plugins/conduct": "0.2.23",
-  "plugins/symphonize": "0.2.23"
+  "plugins/notation": "0.2.24",
+  "plugins/compose": "0.2.24",
+  "plugins/conduct": "0.2.24",
+  "plugins/symphonize": "0.2.24"
 }
