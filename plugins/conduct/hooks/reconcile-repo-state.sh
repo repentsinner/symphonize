@@ -83,11 +83,16 @@ if [ "$should_fetch" = "1" ] && [ -f "$stamp" ]; then
   fi
 fi
 
+# fetch_remote REMOTE: read-only; fetch updates remote-tracking refs only.
+# Prune so deleted upstream branches register as gone. Failures (offline, no
+# remote) return non-zero and are otherwise ignored.
+fetch_remote() {
+  git -C "$cwd" fetch --quiet --prune "$1" >/dev/null 2>&1
+}
+
 if [ "$should_fetch" = "1" ]; then
   mkdir -p "$stamp_dir" 2>/dev/null || true
-  # Read-only: fetch updates remote-tracking refs only. Prune so deleted
-  # upstream branches register as gone. Ignore failures (offline, no remote).
-  if git -C "$cwd" fetch --quiet --prune origin >/dev/null 2>&1; then
+  if fetch_remote origin; then
     : >"$stamp" 2>/dev/null || true
   fi
 fi
@@ -120,11 +125,13 @@ pr_url=""
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   pr_json="$(gh pr view "$branch" --json state,number,url,baseRefName,isCrossRepository 2>/dev/null || true)"
   if [ -n "$pr_json" ]; then
-    pr_state="$(printf '%s' "$pr_json" | jq -r '.state // empty' 2>/dev/null)"
-    pr_number="$(printf '%s' "$pr_json" | jq -r '.number // empty' 2>/dev/null)"
-    pr_base="$(printf '%s' "$pr_json" | jq -r '.baseRefName // empty' 2>/dev/null)"
-    pr_cross="$(printf '%s' "$pr_json" | jq -r '.isCrossRepository // empty' 2>/dev/null)"
-    pr_url="$(printf '%s' "$pr_json" | jq -r '.url // empty' 2>/dev/null)"
+    # One jq pass. The unit separator, unlike a tab, is not IFS whitespace,
+    # so read keeps an empty field in place instead of collapsing it.
+    IFS=$'\x1f' read -r pr_state pr_number pr_base pr_cross pr_url < <(
+      printf '%s' "$pr_json" |
+        jq -r '[.state, .number, .baseRefName, .isCrossRepository, .url]
+               | map(if . == null then "" else tostring end) | join("\u001f")' 2>/dev/null
+    ) || true
     case "$pr_state" in
       MERGED)
         messages+=("PR #${pr_number} for this branch (\`${branch}\`) is MERGED on the remote. Work on this branch is already integrated; do not push further commits here or treat the PR as open.")
@@ -159,10 +166,12 @@ if [ "$pr_state" = "OPEN" ] && [ -n "$pr_base" ]; then
     # In a fork, origin is the fork and the base lives on the repository the
     # PR targets. With no remote for that repository the hook stays silent,
     # because the fork's branch of the same name is not the base.
-    base_repo="$(printf '%s' "$pr_url" | sed -E 's#^[a-z]+://[^/]+/##; s#/pull/[0-9]+.*$##')"
+    base_repo="${pr_url#*://}"
+    base_repo="${base_repo#*/}"
+    base_repo="${base_repo%%/pull/*}"
     base_remote="$(remote_for_repo "$base_repo" || true)"
     if [ -n "$base_remote" ] && [ "$should_fetch" = "1" ]; then
-      git -C "$cwd" fetch --quiet "$base_remote" >/dev/null 2>&1 || true
+      fetch_remote "$base_remote" || true
     fi
   fi
   if [ -n "$base_remote" ]; then

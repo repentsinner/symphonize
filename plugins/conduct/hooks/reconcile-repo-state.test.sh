@@ -381,24 +381,33 @@ assert_not_contains "behind report does not name origin/main" "$out" "origin/mai
 # A branch whose open PR targets `stack-base`. Both `stack-base` and `main`
 # advance past it. The hook compares against the PR's base and names it as the
 # base; the trunk does not appear. Regression for §spec:reconcile-hook-true-base.
-# commit_push DIR BRANCH MSG: commits a new file on BRANCH and pushes it.
+# commit_push DIR BRANCH MSG [REFSPEC [REMOTE]]: commits a new file on BRANCH
+# and pushes REFSPEC (default BRANCH) to REMOTE (default origin).
 commit_push() {
-  local dir="$1" br="$2" msg="$3"
+  local dir="$1" br="$2" msg="$3" refspec="${4:-$2}" remote="${5:-origin}"
   tgit -C "$dir" checkout -q "$br"
   echo "$msg" >"$dir/$msg"
   tgit -C "$dir" add "$msg"
   tgit -C "$dir" commit --quiet -m "$msg"
-  tgit -C "$dir" push --quiet origin "$br"
+  tgit -C "$dir" push --quiet "$remote" "$refspec"
+}
+# make_stacked_repo NAME: prints a repo whose feature-stacked branch forks from
+# stack-base, with main advanced past both and feature-stacked checked out.
+# Pass "advance-base" as $2 to also advance stack-base past the fork point.
+make_stacked_repo() {
+  local w
+  w="$(make_repo "$1")"
+  tgit -C "$w" checkout -q -b stack-base
+  commit_push "$w" stack-base s1
+  tgit -C "$w" checkout -q -b feature-stacked
+  tgit -C "$w" push --quiet -u origin feature-stacked
+  [ "${2:-}" = advance-base ] && commit_push "$w" stack-base s2
+  commit_push "$w" main m2
+  tgit -C "$w" checkout -q feature-stacked
+  printf '%s' "$w"
 }
 STAMP_DIR="$ROOT/stamps11"
-work="$(make_repo stacked)"
-tgit -C "$work" checkout -q -b stack-base
-commit_push "$work" stack-base s1
-tgit -C "$work" checkout -q -b feature-stacked
-tgit -C "$work" push --quiet -u origin feature-stacked
-commit_push "$work" stack-base s2
-commit_push "$work" main m2
-tgit -C "$work" checkout -q feature-stacked
+work="$(make_stacked_repo stacked advance-base)"
 ghdir="$ROOT/gh-stacked"
 make_gh_stub "$ghdir" OPEN ',"baseRefName":"stack-base","isCrossRepository":false'
 out="$(RECONCILE_FETCH_DISABLE=1 run_hook "$work" "$ghdir")"
@@ -410,14 +419,9 @@ assert_not_contains "stacked PR: does not name the trunk" "$out" "origin/main"
 # Test 12: stacked PR current with its base, trunk advanced -> injects nothing
 # ---------------------------------------------------------------------------
 STAMP_DIR="$ROOT/stamps12"
-work="$(make_repo stackedclean)"
-tgit -C "$work" checkout -q -b stack-base
-commit_push "$work" stack-base s1
-tgit -C "$work" checkout -q -b feature-stacked
-tgit -C "$work" push --quiet -u origin feature-stacked
-commit_push "$work" main m2
-tgit -C "$work" checkout -q feature-stacked
-out="$(RECONCILE_FETCH_DISABLE=1 run_hook "$work" "$ghdir")"
+work="$(make_stacked_repo stackedclean)"
+# Same stub as test 11: an open PR whose base is stack-base.
+out="$(RECONCILE_FETCH_DISABLE=1 run_hook "$work" "$ROOT/gh-stacked")"
 assert_empty "stacked PR current with its base injects nothing" "$out"
 
 # ---------------------------------------------------------------------------
@@ -437,10 +441,7 @@ tgit -C "$work" push --quiet upstream main
 tgit -C "$work" checkout -q -b fork-feature
 tgit -C "$work" push --quiet -u origin fork-feature
 tgit -C "$work" checkout -q -b upstream-advance main
-echo "u1" >"$work/u1"
-tgit -C "$work" add u1
-tgit -C "$work" commit --quiet -m "u1"
-tgit -C "$work" push --quiet upstream upstream-advance:main
+commit_push "$work" upstream-advance u1 upstream-advance:main upstream
 tgit -C "$work" checkout -q fork-feature
 ghdir="$ROOT/gh-fork"
 make_gh_stub "$ghdir" OPEN ',"baseRefName":"main","isCrossRepository":true'
