@@ -249,19 +249,24 @@ in the governance loop. Scaffolding reduces setup from "read the
 docs and copy-paste" to one command.
 
 ## Pre-commit hook finds the installed lint script §spec:precommit-finds-lint
-*Status: not started*
+*Status: complete*
 
-The pre-commit hook `/notation:init` scaffolds searches one plugin-cache
-layout, and the cache stores each plugin version in its own directory. The
-search never matches, so the hook reports the plugin missing and skips
-governance lint on every commit, which leaves only CI to catch failures.
-Reported in #232.
+The pre-commit hook `/notation:init` scaffolds runs the lint script from the
+installed plugin cache, which keeps each version in its own directory and
+keeps old versions after an upgrade. Reported in #232: the hook searched one
+layout, never matched, and skipped lint on every commit.
 
-- The hook finds the lint script in every plugin-cache layout and runs the
-  highest installed version.
-- The hook runs the same contract CI runs, including the README profile
-  `governance-lint.yml` passes.
-- The hook's test suite covers both cache layouts.
+- The hook searches the flat and the versioned cache layouts and runs the
+  highest installed release. Version fields compare as numbers, so 0.2.10
+  ranks above 0.2.9.
+- A `<version>-<commit>` directory is the same release installed from a git
+  commit, the copy Claude Code activates, so it outranks the bare
+  `<version>` directory and no other release.
+- The hook passes the `readme-type` the project's caller workflow sets, so it
+  runs the README profile CI runs. The workflow stays the one place that
+  records the profile.
+- The hook's tests build a fake home directory with both layouts and several
+  versions.
 
 *Why*: a check that reports a skip and exits clean looks like a passing
 check. The debt ratchet (§spec:debt-ratchet) relies on local checks
