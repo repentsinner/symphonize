@@ -377,8 +377,9 @@ formats where a standard fits, re-derived copies of a tool's own verdict,
 raw logs handed to a person as a safety gate, interface text that explains
 the implementation, bugs left in code the batch already changed, and
 dependencies pinned to stay green. The batch agent has no stated principle
-against any of them, so each review rediscovers them. Reported in #238;
-the failing-test and architecture principles already shipped.
+against any of them, so each review rediscovers them. Reported in #238.
+The batch agent's Quality Gate and architecture baseline cover the
+failing-test and architecture habits, so this problem excludes them.
 
 Enough when:
 
