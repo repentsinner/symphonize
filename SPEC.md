@@ -1660,6 +1660,456 @@ Tradeoffs accepted:
 - Merging the trunk into a long-lived section branch can conflict. The
   batch agent resolves the conflict by hand before its work begins.
 
+## Development principles §spec:development-principles
+*Status: not started*
+
+Review gates keep catching the same agent habits: guards for cases nobody
+has seen, checks for conditions the system cannot decide, invented
+formats where a standard fits, re-derived copies of a tool's verdict, raw
+logs handed to a person as a checkpoint, interface copy that explains the
+implementation, bugs left in code the batch already changed, and
+dependencies pinned to keep CI green (#238). Each review rediscovers them,
+because no stated principle names them. §req:development-principles
+
+The principles live in one fragment, `fragments/development-principles.md`,
+assembled into the batch agent protocol, `/compose:review`, and the gate
+instructions in `/conduct:next` (§spec:plugin-packaging). Each carries a
+name a finding cites:
+
+1. **Proportionate defenses.** A check guards a failure mode that is
+   likely, observed, or catastrophic, and the system decides it from
+   information it holds when the check runs. A check that needs facts
+   outside the system, such as user intent or the behavior of a system the
+   project doesn't control, is out of bounds.
+2. **A failing test is evidence.** A test changes only when it is
+   provably wrong: it contradicts the requirements or the spec, covers
+   behavior removed on purpose, or fails from its own setup. A real bug the
+   batch cannot fix keeps its test red and becomes an open decision.
+3. **Boring edges, novel core.** Formats, protocols, API shapes and
+   config files adopt the widely used standard where it fits. A divergence
+   names the requirement the standard cannot meet.
+4. **Spend cheap time to buy expensive time.** A person receives a
+   decision, not a dataset: destructive operations flagged, failed checks
+   listed, the whole readable in minutes with pointers to the detail. A
+   full log, plan or diff is not a checkpoint.
+5. **Don't rebuild what others maintain.** Code reads a provider's own
+   verdict (an exit code, a health endpoint, a dry-run result) and does not
+   re-derive it from the provider's data.
+6. **Interface copy is product.** Copy states what an action does, in the
+   user's terms. How the system works goes in the commit or PR body.
+7. **Fix bugs in code you're already changing.** A bug in files the batch
+   touches is the batch's to fix, test-first, when the right behavior is
+   unambiguous and the fix changes no contract with outside consumers.
+   Otherwise it becomes an open decision.
+8. **Ship on current dependencies.** Versions come from the registry or
+   the tool, not from memory. Breakage from an upgrade is part of the work,
+   and the batch adapts the code. A held version carries its reason, an
+   upstream link and an exit condition beside the pin.
+
+Where two principles meet, one governs:
+
+- An upgrade that breaks a test: *a failing test is evidence* governs. The
+  batch adapts the code; it neither pins the dependency nor loosens the
+  test.
+- A missing check in code the batch touches: *proportionate defenses*
+  governs. A missing defense is not a bug.
+- A standard format for data a provider already judges: *don't rebuild
+  what others maintain* governs. The code reads the provider's verdict.
+
+Observable behavior:
+
+- The batch agent follows each principle. Its report names any principle
+  it set aside, and why.
+- `/compose:review` and the `/code-review` gate in `/conduct:next` name
+  the principle in each finding they raise against one.
+- The Quality Gate's test rules and the Boy Scout Rule in the batch agent
+  protocol refer to the fragment, so each rule has one home.
+- A section's first batch moves every dependency, toolchain file, CI
+  action and container image to its latest stable release at least three
+  days old, before any workstream, in its own commit. A security fix skips
+  the wait. The lock stays and moves forward. The section PR body lists
+  the moves, what each major version changed and how the code adapted, and
+  each hold.
+- A version is held only for a security risk, a critical bug with no
+  workaround, or a constraint REQUIREMENTS.md states.
+- The Dependabot config `/notation:init` scaffolds waits three days
+  before proposing a release, matching the batch.
+
+*Why* a fragment with named principles: every command that writes or
+judges code needs the same text, and a cached plugin cannot read a
+sibling's files (§spec:self-contained-conventions). A finding that names
+the principle it cites can be argued with; a finding that cites taste
+cannot.
+
+*Why* the first batch of each section moves dependencies: section
+delivery makes the section the unit that reaches the trunk
+(§spec:section-delivery). One batch per section owning the upgrade keeps
+lockfile edits out of later batches, and lands each upgrade where the
+section's gates and its reviewer see it.
+
+*Why* the batch upgrades instead of leaving it to Dependabot: a
+Dependabot PR waits for a person, and a solo user doesn't see dependency
+drift until a security fix needs a jump across several majors.
+
+Rejected alternatives:
+
+- **The principles in the simplify gate's instructions only.** Rejected:
+  the batch agent would keep writing the habits, and the gate would remove
+  them batch after batch.
+- **An upgrade in every batch, as #238 proposes for every PR.** Rejected:
+  under section delivery, later batches would churn the lockfile for
+  little gain. Once per section keeps the cadence and the cost
+  predictable.
+
+Tradeoffs accepted:
+
+- A section's first batch carries the upgrade work, and a breaking major
+  can slow the section until the code adapts.
+- Principles stated in prose rest on the reviewer's judgement where no
+  checker covers them.
+
+## Quality baseline §spec:quality-baseline
+*Status: not started*
+
+The architecture baseline holds a system's structure from its first
+commit (§spec:architecture-baseline). Nothing holds how the system
+fails, runs, grows, changes its data, treats its consumers, is tested,
+serves people with disabilities, or resists attack. A small project used
+to skip these because the effort outweighed the risk. Agents make the
+effort small, attackers' agents scan every reachable system, and one
+person now ships without the roles that carried these concerns.
+§req:quality-beyond-architecture §req:automated-attackers
+
+The quality baseline is nine principles in the architecture baseline's
+shape: each carries an observable test, which review checks, and a
+default mechanism, which the project may replace. The canonical text
+lives in `fragments/quality-baseline.md`, assembled into the same
+commands as the architecture baseline (§spec:plugin-packaging).
+
+| # | Principle | Test | Default mechanism |
+| --- | --- | --- | --- |
+| 1 | Fail explicitly at the edge | Every call to an external system has a timeout and a stated failure behavior; an adapter rejects malformed input with an error the caller can act on; a retry targets only an idempotent operation | Typed errors at adapters, timeouts set at the composition root, bounded retry with backoff |
+| 2 | Make the running system observable | Each entry point logs structured events carrying a request or job id; each failure logs its cause; a long-running service exposes a health check | The ecosystem's structured logger configured at the composition root; a health endpoint or command |
+| 3 | Hold stated performance targets | Each performance target in REQUIREMENTS.md has a benchmark or load test in CI; no request path reads an unbounded collection | A benchmark per target with a budget; a limit on every list read |
+| 4 | Know the code you run | A lockfile pins every dependency; CI audits dependencies for known vulnerabilities; each added dependency exists under its claimed name in its claimed registry | The ecosystem's lockfile; osv-scanner or the ecosystem's audit in CI; a registry lookup before each add |
+| 5 | Change stored data deliberately | Each schema change ships as a versioned migration, tested against data of the previous shape; each stored personal field has a recorded retention and access rule | The stack's migration tool; a data inventory in `§spec:architecture` |
+| 6 | Keep promises to consumers | Each published interface (API, CLI, file format, library API, event) has a contract or snapshot test that fails on a breaking change, and a breaking change carries `!` | Snapshot or contract tests; conventional-commit breaking markers feeding semver |
+| 7 | Test each risk at its level | Each spec section's observable behavior has an acceptance test through the surface; domain logic has unit tests on plain values; each port has a contract test its fake and its adapter both pass | That three-level shape |
+| 8 | Build surfaces everyone can use | Each user interface passes an automated accessibility check in CI and works from the keyboard alone | axe-core or an equivalent in UI tests, against WCAG 2.2 AA |
+| 9 | Expose the least, trust no input | Each outside input and each permission the system holds is listed in `§spec:architecture`, and each permission is the least its feature needs; no secret is committed; a reachable service meets OWASP ASVS level 1 | Validation at adapters (architecture principle 5); secret scanning and a static analyzer in CI; the ASVS level 1 checklist recorded per service |
+
+Observable behavior:
+
+- `/compose:discover` asks about these qualities in terms of
+  consequences, and records the answers in the requirements' quality
+  attributes. Its questions include: "What happens if this is down for an
+  hour?", "Who uses what this produces, and what breaks for them if its
+  shape changes?", "What do you keep about people, and for how long?",
+  "How much use do you expect in a year?", "Can anyone on the internet
+  reach this?", and "Does anyone with a disability need to use it?".
+- `/compose:plan` records each principle in the project's
+  `§spec:architecture` section, beside the architecture principles: the
+  mechanism and how its test is enforced, or "not applicable" with the
+  reason, such as no user interface or no stored data.
+- A requirement stronger than the baseline, such as an uptime target or
+  ASVS level 2, records the heavier mechanism and the requirement that
+  drives it.
+- Accepting less than a principle records the consequence in the user's
+  language and the user's agreement. Under `--unattended`,
+  `/compose:plan` applies the default and never accepts less.
+- The batch agent writes new code to pass each applicable test.
+  `/compose:review` reports each failed test with the principle, file and
+  line, and the simplify gate reverts a fix that makes the diff fail one
+  (§spec:simplify-gate).
+- In an existing codebase, each failure becomes a recorded gap or a
+  checker's baseline entry (§spec:debt-ratchet), and preparatory
+  workstreams pay it down where features land
+  (§spec:preparatory-refactoring). A security gap an attacker can reach
+  goes to the user at once (§spec:debt-audits).
+- A project's first preparatory workstream installs each checker the
+  baseline names that CI lacks, such as the dependency audit, secret
+  scanning, the static analyzer, and the accessibility check, each with
+  its first baseline.
+
+*Why* the architecture baseline's shape: a test makes a principle
+enforceable against a diff, and a default keeps the choice free for a
+user with no preference. The mechanisms differ by ecosystem; the tests
+don't.
+
+*Why* one record in `§spec:architecture`: review, the debt ratchet and
+the audits already read that section. A second record would split one
+ledger in two.
+
+*Why* questions about consequences: a user who doesn't know the word
+"operability" knows what an hour of downtime costs them
+(§req:quality-attributes, approachability).
+
+*Why* ASVS level 1 for every reachable service: automated attackers
+probe whatever they can reach, so size and obscurity protect nothing.
+Level 1 is OWASP's floor for all software, and it can be checked by
+testing. Level 2 waits for a requirement that names its constraint.
+
+*Why* "not applicable" differs from accepting less: a CLI with no stored
+data has nothing to migrate, and saying so costs the user nothing.
+Accepting less leaves a risk in place, so it needs the user's agreement.
+
+Rejected alternatives:
+
+- **Fold the principles into the architecture fragment.** Rejected: it
+  doubles the text every command carries, and mixes structural rules with
+  operational ones.
+- **A separate adopter record, `§spec:quality`.** Rejected: two ledgers
+  for review and the debt ratchet to read.
+- **Scale the baseline by the project's expected size.** Rejected: the
+  estimate is the input that fails (§spec:architecture-baseline).
+- **ASVS level 2, or a full threat model, for every project.** Rejected:
+  ceremony a small reachable tool doesn't repay. The lightweight threat
+  check in `/compose:plan` stays.
+
+Tradeoffs accepted:
+
+- Every project carries structured logging, timeouts and contract tests
+  from its first commit.
+- A project's first preparatory workstream grows by the checkers it
+  installs, and their false positives start as baseline entries.
+- An automated accessibility check finds only part of what a person
+  would. The keyboard check rests on the batch agent's judgement.
+
+## Untrusted text reaching agents §spec:untrusted-agent-input
+*Status: not started*
+
+Pipeline agents read text that anyone can write: issue bodies, PR
+comments, dependency source and READMEs, fetched web pages, and CI logs
+from forks. Any of these can carry instructions. Triage treats issue
+bodies as data (§spec:issue-triage), but no other command has a rule.
+§req:automated-attackers
+
+Observable behavior:
+
+- Each command that reads outside text names those sources in its
+  instructions and treats them as data. An instruction found there
+  changes no plan, file, command or git operation unless a person or a
+  project rule backs the action. A project rule is the governance
+  documents, the project's agent instructions, or the command itself.
+- When an agent finds such an instruction, its report quotes the line
+  and its source, and the dispatch layer lists it in the PR's open
+  decisions.
+- The batch agent adds a dependency only after a registry lookup
+  confirms the name exists, the source matches, and no known
+  vulnerability applies. Its report records the lookup (quality baseline
+  principle 4).
+- The batch agent runs no install script or command taken from a
+  dependency's documentation or an issue unless a project rule backs it.
+- A command that passes outside text to a shell passes it through a file
+  or an environment variable, never interpolated into the command line.
+
+*Why* a rule for every source, on top of the sandbox: the sandbox limits
+what a hijacked agent can do in the session. It doesn't stop the agent
+from writing an attacker's change into a PR that someone then merges.
+
+*Why* report an injection instead of ignoring it: an attempt is evidence
+that someone targets the project, and a person should know.
+
+Rejected alternatives:
+
+- **Filter suspicious text before agents read it.** Rejected: no
+  detector decides reliably whether text is an injection, so the filter
+  fails the decidability test of *proportionate defenses*
+  (§spec:development-principles).
+
+Tradeoffs accepted:
+
+- A legitimate install step from a dependency's documentation waits for a
+  person or a project rule.
+
+## Repeatability in discovery §spec:determinism-discovery
+*Status: not started*
+
+An agent can implement a behavior as code or as a model call at run time.
+Code repeats, can be tested before it ships, and costs nothing extra per
+run. A model call adapts to cases nobody wrote down, but its answer can
+vary and each run costs time and money. Which fits depends on whether the
+user relies on repeated results, and discovery doesn't ask.
+§req:determinism-need
+
+Observable behavior:
+
+- `/compose:discover` asks two questions about each behavior where a
+  model call is a plausible implementation: "If you give it the same
+  input tomorrow, does it have to give the same answer?" and "Will you
+  need to reproduce or explain a past result later?" It records each
+  answer beside the behavior: repeatable, reproducible, or variation
+  accepted, with the bounds the user gives.
+- `/compose:plan` implements a repeatable or reproducible behavior as
+  code with tests. A model call it keeps on that path, such as drafting
+  text a person then edits, is named with the reason the result stays
+  repeatable.
+- Where variation is accepted, the spec section states where a model runs
+  at run time and what bounds its output: schema validation, a fixed set
+  of outcomes, or a person's review. Where the behavior also needs to be
+  reproducible, the system records the input, the model version and the
+  output.
+- `/compose:review` reports a run-time model call on a path the
+  requirements mark repeatable.
+
+*Why* ask about consequences: asked "do you care about determinism?",
+everyone says yes. Asked whether tomorrow's answer has to match today's,
+a user can say no.
+
+*Why* record the answer per behavior: one product often holds both
+kinds, such as a repeatable invoice total beside a summary that may vary.
+
+Rejected alternatives:
+
+- **Code by default for everything.** Rejected: it gives up adaptation
+  where the user wants it, such as classifying free text.
+- **A model call by default where one fits.** Rejected: the result can't
+  be tested ahead of time, and the user finds the variation in use.
+
+Tradeoffs accepted:
+
+- Discovery asks up to two more questions per behavior.
+
+## Package extraction §spec:package-extraction
+*Status: not started*
+
+Splitting a codebase into packages before anything reuses them adds
+seams that every change has to cross. Leaving a reusable part inside one
+project means the next project copies it, and the copies drift. Nothing
+in the pipeline notices when a part becomes reusable.
+§req:reusable-extraction
+
+Observable behavior:
+
+- The `/compose:plan` audit (§spec:debt-audits) lists extraction
+  candidates in `§spec:architecture`. A candidate is a module group that
+  imports none of the project's domain types or adapters and that two or
+  more other module groups import, or a module the user says another of
+  their projects copies.
+- `/compose:plan` presents each new candidate to the user once, in terms
+  of consequences, with a recommendation. For example: "The date parsing
+  is used by billing and by reports, and knows nothing about either. As
+  its own package it gets its own tests and version, and your other
+  projects can use it." The user accepts, declines, or defers. A declined
+  candidate comes back only when a new consumer appears.
+- A module with one consumer is never proposed.
+- An accepted extraction becomes a ROADMAP section. Its batches move the
+  module into `packages/<name>` as a workspace package with its own
+  manifest, tests, CI job and release component, and point each consumer
+  at the package. The package's public surface is what its consumers
+  used.
+- Publishing the package, or moving it to its own repository, is the
+  user's choice. `/compose:plan` offers it with what each costs to
+  maintain: security fixes, issues, and the compatibility promises of
+  quality baseline principle 6. The user creates the repository or the
+  registry account, and the pipeline does the rest.
+- Each `/compose:plan` run reports how many module groups each recent
+  section touched. A rising count marks code that is getting harder to
+  change, and the plan names the coupling behind it.
+
+*Why* a workspace package in the same repository: agents don't create
+repositories, release-please versions several packages from one
+repository, and the move stays easy to reverse.
+
+*Why* wait for a second consumer: with one consumer, nobody knows which
+surface a package needs. A second consumer shows it.
+
+Rejected alternatives:
+
+- **A separate repository for each package by default.** Rejected: every
+  extraction would wait on a person to create the repository.
+- **Extract by size.** Rejected: a large module with one consumer gains
+  nothing from a package boundary.
+
+Tradeoffs accepted:
+
+- Workspace tooling differs by ecosystem, so the first extraction in a
+  project also sets up its workspace.
+- The release configuration grows by one component per package.
+
+## Agent merge §spec:agent-merge
+*Status: not started*
+
+Section delivery cut a person's review to once per section
+(§spec:section-delivery). The person still merges every section PR,
+although most sections hold no decision that is costly to undo, and
+reviewing those only confirms evidence an agent already checked. The
+person's attention belongs on decisions and on what the product does.
+§req:humans-steer-agents-build §req:review-at-human-scale
+§req:safe-pr-delivery
+
+A section PR merges without a person when the project has opted in and
+all of these hold:
+
+- Every `**Verify:**` criterion is ticked, with evidence.
+- No open decision is marked costly to undo.
+- An independent reviewer, running a different model from the author's,
+  reviewed the whole section and its evidence, and left no unresolved
+  finding.
+- CI is green on the section branch merged with the current trunk, and
+  the trunk is green.
+
+Observable behavior:
+
+- A change is costly to undo when it changes stored data, changes an
+  interface outside consumers use, takes an action that leaves the system
+  (a message, a payment, a write to another system), or changes the
+  security surface or the permissions the system holds
+  (§req:unattended-judgement). Mechanical signals mark it whatever the
+  agent's own tag says: a migration file, a changed contract test
+  snapshot, a `!` commit, a changed input or permission inventory, or a
+  new outside integration.
+- A section with any costly change waits for a person, and its PR body
+  heads the decisions with that change.
+- The independent reviewer is configured per project. The default is the
+  Codex CLI when it is installed (§spec:codex-support). When no
+  independent reviewer is available, agent merge stays off.
+- When the trunk's CI turns red after an agent merge, `/conduct:next`
+  reverts that merge before any other work, then dispatches a repair
+  batch for the reverted section (§spec:red-trunk-stops-the-line).
+- With release-please, the release PR stays a person's gate before
+  anything reaches users. With flywheel, each agent merge releases, so
+  `/compose:plan` recommends release-please when a project opts in to
+  agent merge (§spec:release-automation-options).
+- A person steers through the governance documents, the section PR's
+  decisions and evidence, `/conduct:review`'s checkout for exercising a
+  feature, and the release PR. No step asks a person to read a diff or
+  run a git command.
+- `/compose:plan` records the opt-in and the reviewer in
+  `§spec:architecture`, and each run reports the sections merged without
+  a person since the last run.
+
+*Why* mechanical signals over the agent's tag: an agent that classifies
+its own risk vouches for itself. Commit-type risk tiers in YOLO mode
+share that weakness (§spec:yolo-mode). A migration file is a fact.
+
+*Why* a reviewer on a different model: reviewers drawn from the author's
+model share its blind spots (§req:safe-pr-delivery). Codex support
+already exists, so it is the reviewer at hand.
+
+*Why* revert first: the revert of a code merge is cheap and exact, and it
+restores a green trunk at once. Costly changes never merge without a
+person, so a revert never has to undo stored data or an outside action.
+
+*Why* opt-in: agent merge narrows the human-in-the-loop constraint
+(§req:constraints), and each project's owner decides whether to accept
+that.
+
+Rejected alternatives:
+
+- **Merge by commit type.** Rejected: the agent picks its own commit type.
+- **Merge every section.** Rejected: it takes the person off the
+  decisions that are costly to undo.
+- **A cold reviewer on the author's model.** Rejected: it shares the
+  author's blind spots.
+
+Tradeoffs accepted:
+
+- A costly change that no mechanical signal catches, and the agent fails
+  to tag, can merge without a person. The release PR is the backstop.
+- The independent review costs another model's time on every section.
+- A project without Codex installed keeps merging by hand.
+
 ## Batch agent is a fan-out leaf §spec:batch-agent-leaf
 *Status: complete*
 
