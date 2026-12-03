@@ -5,10 +5,11 @@
 # Before each turn, reconcile the agent's view of the repo with the remote and
 # inject context ONLY when reality diverges from the naive "nothing changed
 # since I last looked" assumption: the current branch's PR is merged/closed,
-# the branch is behind the integration trunk, or the branch is gone from the
-# remote. The trunk is the repository's own default branch (not hardcoded
-# main), so the comparison is correct for projects whose trunk is not main
-# (SPEC §spec:integration-ref).
+# the branch is behind its base, or the branch is gone from the remote. The
+# base is the open PR's base branch, on the upstream repository for a PR from a
+# fork (SPEC §spec:reconcile-hook-true-base). Without an open PR the hook
+# compares with the repository's own default branch, not a hardcoded main
+# (SPEC §spec:integration-ref), and does not call it the branch's base.
 #
 # Contract (see SPEC.md §spec:repo-state-reconciliation):
 #   - Read-only. Performs at most a rate-limited `git fetch`; never checks out,
@@ -94,13 +95,36 @@ fi
 # --- Divergence detection --------------------------------------------------
 messages=()
 
+# remote_for_repo OWNER/REPO: prints the git remote whose URL names that
+# repository, in the https, ssh, or scp-like URL form.
+remote_for_repo() {
+  local want="$1" name url
+  for name in $(git -C "$cwd" remote 2>/dev/null); do
+    url="$(git -C "$cwd" remote get-url "$name" 2>/dev/null)" || continue
+    url="${url%/}"
+    url="${url%.git}"
+    case "$url" in
+      */"$want" | *:"$want") printf '%s' "$name"; return 0 ;;
+    esac
+  done
+  return 1
+}
+
 # 1. PR state for the current branch (requires gh, authenticated). Degrades
 #    silently when gh is absent or unauthenticated — never a divergence itself.
+pr_state=""
+pr_number=""
+pr_base=""
+pr_cross=""
+pr_url=""
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-  pr_json="$(gh pr view "$branch" --json state,number,url 2>/dev/null || true)"
+  pr_json="$(gh pr view "$branch" --json state,number,url,baseRefName,isCrossRepository 2>/dev/null || true)"
   if [ -n "$pr_json" ]; then
     pr_state="$(printf '%s' "$pr_json" | jq -r '.state // empty' 2>/dev/null)"
     pr_number="$(printf '%s' "$pr_json" | jq -r '.number // empty' 2>/dev/null)"
+    pr_base="$(printf '%s' "$pr_json" | jq -r '.baseRefName // empty' 2>/dev/null)"
+    pr_cross="$(printf '%s' "$pr_json" | jq -r '.isCrossRepository // empty' 2>/dev/null)"
+    pr_url="$(printf '%s' "$pr_json" | jq -r '.url // empty' 2>/dev/null)"
     case "$pr_state" in
       MERGED)
         messages+=("PR #${pr_number} for this branch (\`${branch}\`) is MERGED on the remote. Work on this branch is already integrated; do not push further commits here or treat the PR as open.")
@@ -122,20 +146,39 @@ if [ -n "$upstream" ]; then
   fi
 fi
 
-# Behind the integration trunk: commits on the trunk not reachable from HEAD.
-# The trunk is the repository's default branch (no network — read the
-# remote-tracking HEAD ref), falling back to main. Only meaningful when the
-# trunk ref exists and is not the current branch itself.
-trunk="$(git -C "$cwd" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's@^origin/@@')"
-[ -z "$trunk" ] && trunk=main
-if git -C "$cwd" rev-parse --verify --quiet "origin/$trunk" >/dev/null 2>&1; then
-  head_sha="$(git -C "$cwd" rev-parse HEAD 2>/dev/null || true)"
-  trunk_sha="$(git -C "$cwd" rev-parse "origin/$trunk" 2>/dev/null || true)"
-  if [ -n "$head_sha" ] && [ "$head_sha" != "$trunk_sha" ]; then
-    behind="$(git -C "$cwd" rev-list --count "HEAD..origin/$trunk" 2>/dev/null || echo 0)"
-    if [ "${behind:-0}" -gt 0 ]; then
-      messages+=("This branch is ${behind} commit(s) behind \`origin/${trunk}\`. Its base is stale; rebase or merge \`origin/${trunk}\` before relying on it being current.")
+# Behind its base: commits on the base not reachable from HEAD. The message
+# tells the agent what to merge, so a wrong base produces a wrong action. An
+# open PR names the branch's real base, which for a stacked PR is not the trunk
+# (§spec:reconcile-hook-true-base). Without an open PR the base is unknown, so
+# the hook compares with the trunk, the repository's default branch (read from
+# the remote-tracking HEAD ref, falling back to main), and claims no more.
+compare_ref=""
+if [ "$pr_state" = "OPEN" ] && [ -n "$pr_base" ]; then
+  base_remote=origin
+  if [ "$pr_cross" = "true" ]; then
+    # In a fork, origin is the fork and the base lives on the repository the
+    # PR targets. With no remote for that repository the hook stays silent,
+    # because the fork's branch of the same name is not the base.
+    base_repo="$(printf '%s' "$pr_url" | sed -E 's#^[a-z]+://[^/]+/##; s#/pull/[0-9]+.*$##')"
+    base_remote="$(remote_for_repo "$base_repo" || true)"
+    if [ -n "$base_remote" ] && [ "$should_fetch" = "1" ]; then
+      git -C "$cwd" fetch --quiet "$base_remote" >/dev/null 2>&1 || true
     fi
+  fi
+  if [ -n "$base_remote" ]; then
+    compare_ref="$base_remote/$pr_base"
+    behind_note="the base branch of PR #${pr_number}. Rebase or merge \`${compare_ref}\` before relying on the branch being current."
+  fi
+else
+  trunk="$(git -C "$cwd" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's@^origin/@@')"
+  [ -z "$trunk" ] && trunk=main
+  compare_ref="origin/$trunk"
+  behind_note="the default branch. The branch has no open PR, so its base is unknown; rebase or merge \`${compare_ref}\` only if the branch builds on it."
+fi
+if [ -n "$compare_ref" ] && git -C "$cwd" rev-parse --verify --quiet "$compare_ref" >/dev/null 2>&1; then
+  behind="$(git -C "$cwd" rev-list --count "HEAD..$compare_ref" 2>/dev/null || echo 0)"
+  if [ "${behind:-0}" -gt 0 ]; then
+    messages+=("This branch is ${behind} commit(s) behind \`${compare_ref}\`, ${behind_note}")
   fi
 fi
 

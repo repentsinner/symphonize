@@ -72,9 +72,12 @@ assert_not_contains() {
 }
 
 # Create a gh stub directory that responds with a canned PR state.
-# make_gh_stub DIR STATE   (STATE = MERGED | CLOSED | OPEN | NONE | UNAUTH)
+# make_gh_stub DIR STATE [FIELDS]
+#   STATE  = MERGED | CLOSED | OPEN | NONE | UNAUTH
+#   FIELDS = extra JSON members appended to the PR object, for example
+#            ',"baseRefName":"develop","isCrossRepository":false'
 make_gh_stub() {
-  local dir="$1" state="$2"
+  local dir="$1" state="$2" fields="${3:-}"
   mkdir -p "$dir"
   cat >"$dir/gh" <<EOF
 #!/usr/bin/env bash
@@ -91,7 +94,7 @@ if [ "$state" = "UNAUTH" ]; then
   exit 1
 fi
 # Emit the requested --json field as a state string.
-echo '{"state":"$state","number":42,"url":"https://example/pr/42"}'
+echo '{"state":"$state","number":42,"url":"https://github.com/acme/widget/pull/42"$fields}'
 exit 0
 EOF
   chmod +x "$dir/gh"
@@ -165,6 +168,8 @@ make_gh_stub "$ghdir" NONE
 out="$(RECONCILE_FETCH_DISABLE=1 run_hook "$work" "$ghdir")"
 assert_contains "branch behind origin/main is reported" "$out" "behind"
 assert_contains "behind report names origin/main" "$out" "origin/main"
+assert_contains "no-PR behind report calls the trunk the default branch" "$out" "the default branch"
+assert_not_contains "no-PR behind report does not claim a base" "$out" "base is stale"
 
 # ---------------------------------------------------------------------------
 # Test 4: branch gone from remote -> reports gone
@@ -369,6 +374,79 @@ make_gh_stub "$ghdir" NONE
 out="$(RECONCILE_FETCH_DISABLE=1 run_hook "$work10" "$ghdir")"
 assert_contains "behind report names resolved trunk origin/develop" "$out" "origin/develop"
 assert_not_contains "behind report does not name origin/main" "$out" "origin/main"
+
+# ---------------------------------------------------------------------------
+# Test 11: stacked PR behind its base branch -> reports the PR's base, not trunk
+# ---------------------------------------------------------------------------
+# A branch whose open PR targets `stack-base`. Both `stack-base` and `main`
+# advance past it. The hook compares against the PR's base and names it as the
+# base; the trunk does not appear. Regression for §spec:reconcile-hook-true-base.
+# commit_push DIR BRANCH MSG: commits a new file on BRANCH and pushes it.
+commit_push() {
+  local dir="$1" br="$2" msg="$3"
+  tgit -C "$dir" checkout -q "$br"
+  echo "$msg" >"$dir/$msg"
+  tgit -C "$dir" add "$msg"
+  tgit -C "$dir" commit --quiet -m "$msg"
+  tgit -C "$dir" push --quiet origin "$br"
+}
+STAMP_DIR="$ROOT/stamps11"
+work="$(make_repo stacked)"
+tgit -C "$work" checkout -q -b stack-base
+commit_push "$work" stack-base s1
+tgit -C "$work" checkout -q -b feature-stacked
+tgit -C "$work" push --quiet -u origin feature-stacked
+commit_push "$work" stack-base s2
+commit_push "$work" main m2
+tgit -C "$work" checkout -q feature-stacked
+ghdir="$ROOT/gh-stacked"
+make_gh_stub "$ghdir" OPEN ',"baseRefName":"stack-base","isCrossRepository":false'
+out="$(RECONCILE_FETCH_DISABLE=1 run_hook "$work" "$ghdir")"
+assert_contains "stacked PR: compares with the PR's base branch" "$out" "1 commit(s) behind \`origin/stack-base\`"
+assert_contains "stacked PR: names it as the base of the PR" "$out" "base branch of PR #42"
+assert_not_contains "stacked PR: does not name the trunk" "$out" "origin/main"
+
+# ---------------------------------------------------------------------------
+# Test 12: stacked PR current with its base, trunk advanced -> injects nothing
+# ---------------------------------------------------------------------------
+STAMP_DIR="$ROOT/stamps12"
+work="$(make_repo stackedclean)"
+tgit -C "$work" checkout -q -b stack-base
+commit_push "$work" stack-base s1
+tgit -C "$work" checkout -q -b feature-stacked
+tgit -C "$work" push --quiet -u origin feature-stacked
+commit_push "$work" main m2
+tgit -C "$work" checkout -q feature-stacked
+out="$(RECONCILE_FETCH_DISABLE=1 run_hook "$work" "$ghdir")"
+assert_empty "stacked PR current with its base injects nothing" "$out"
+
+# ---------------------------------------------------------------------------
+# Test 13: PR from a fork -> compares with the base on the upstream repository
+# ---------------------------------------------------------------------------
+# `origin` is the fork; `upstream` is the repository the PR targets, found by
+# matching the PR URL's owner/repo against the remote URLs. Upstream main
+# advances while the fork's main does not, so the fork's default branch would
+# report nothing.
+STAMP_DIR="$ROOT/stamps13"
+work="$(make_repo forked)"
+upstream13="$ROOT/forkhost/acme/widget.git"
+mkdir -p "$(dirname "$upstream13")"
+tgit init --quiet --bare --initial-branch=main "$upstream13"
+tgit -C "$work" remote add upstream "$upstream13"
+tgit -C "$work" push --quiet upstream main
+tgit -C "$work" checkout -q -b fork-feature
+tgit -C "$work" push --quiet -u origin fork-feature
+tgit -C "$work" checkout -q -b upstream-advance main
+echo "u1" >"$work/u1"
+tgit -C "$work" add u1
+tgit -C "$work" commit --quiet -m "u1"
+tgit -C "$work" push --quiet upstream upstream-advance:main
+tgit -C "$work" checkout -q fork-feature
+ghdir="$ROOT/gh-fork"
+make_gh_stub "$ghdir" OPEN ',"baseRefName":"main","isCrossRepository":true'
+out="$(RECONCILE_FETCH_DISABLE=1 run_hook "$work" "$ghdir")"
+assert_contains "fork PR: compares with the upstream base branch" "$out" "1 commit(s) behind \`upstream/main\`"
+assert_not_contains "fork PR: does not compare with the fork's default branch" "$out" "origin/main"
 
 # ---------------------------------------------------------------------------
 echo
