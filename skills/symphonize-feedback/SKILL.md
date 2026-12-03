@@ -30,4 +30,5 @@ Apply these Codex adaptations to the source instructions:
 This skill reports problems and does not implement them. It changes no file
 in the project, creates no worktree, and starts no subagent. Write the issue
 draft to a temporary file outside the repository. This rule overrides the
-adaptations above that mention changing files.
+instruction above to inspect repo state before changing files and the
+adaptation that uses worktrees and subagents.

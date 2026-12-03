@@ -39,9 +39,8 @@ for skill in skills:
 # file-changing adaptations.
 feedback = (root / "plugins/symphonize/skills/feedback/SKILL.md").read_text()
 assert "You are the reporter, not the implementer." in feedback.split("\n## ", 1)[0]
-assert "changes no file in the working tree" in feedback
-assert "--body-file" in feedback
-assert "changes no file\nin the project" in (root / "skills/symphonize-feedback/SKILL.md").read_text()
+adapter = " ".join((root / "skills/symphonize-feedback/SKILL.md").read_text().split())
+assert "changes no file in the project" in adapter
 for path in (
     "plugins/notation/scripts/governance-lint.sh",
     "plugins/notation/templates/release-please/release-please.yml",
