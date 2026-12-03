@@ -134,8 +134,9 @@ recent commit history (`git log --oneline -20`). Check:
   it will pick up the new commits.
 - Run `/notation:lint` and fix any violations before committing.
 
-A completed section shifts from guiding implementation to documenting
-the running system, and compresses accordingly:
+`/compose:plan` writes sections compressed. Completion triggers one
+more pass under the same contract, which removes detail implementation
+made redundant:
 
 <!-- assembled:spec-compression -->
 **Retain** — design rationale (constraints, tradeoffs, rejected

@@ -158,13 +158,18 @@ Syntax)" (2009).
 
 ### Spec compression
 
-A spec section serves two audiences at different times. Before
-implementation, it guides the developer — the more detail, the fewer
-ambiguities. After implementation, it serves as a verifiable description
-of the running system and a record of design rationale.
+Write every section compressed. The contract below applies when a
+section is written, before any implementation. A section states the
+decision, its rationale, and observable behavior, and cites the source
+that owns any external values: a protocol, a vendor's documentation, a
+standard. The implementer re-derives those values from the cited source,
+and the batch agent researches the detail it needs. Detail transcribed
+into a section has no reader, and it reads as settled intent by the
+time anyone removes it.
 
-When a spec section reaches `complete`, compress it. The section shifts
-from guiding implementation to documenting the running system.
+When a section reaches `complete`, run the contract again. That pass
+removes detail implementation made redundant, so the section documents
+the running system and records its design rationale.
 
 <!-- assembled:spec-compression -->
 **Retain** — design rationale (constraints, tradeoffs, rejected
