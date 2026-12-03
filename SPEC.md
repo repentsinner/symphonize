@@ -595,7 +595,8 @@ their CLAUDE.md.
 
 REQUIREMENTS.md is the fourth governance file — a problem-space
 document in the user's language. `/compose:discover` populates
-it through a structured interview.
+it through a structured interview and delivers it to the trunk
+through a PR (§spec:discover-memorializes).
 
 | Document | Voice | Question |
 |----------|-------|----------|
@@ -619,21 +620,19 @@ translation from requirements to spec is where design decisions
 happen — that boundary should be explicit.
 
 ## Discover commits REQUIREMENTS.md §spec:discover-memorializes
-*Status: not started*
+*Status: complete*
 
-`/compose:discover` writes REQUIREMENTS.md into the working tree and
-stops, while `/compose:plan` and `/compose:roadmap` each commit their
-document on a branch and open a PR. `/compose:plan` starts from a
-worktree of the trunk, so an uncommitted REQUIREMENTS.md never reaches
-it. Reported in #186.
+- `/compose:discover` works in a worktree cut from the tip of the trunk,
+  on a `docs/requirements-<slug>` branch, the same way `/compose:plan`
+  and `/compose:roadmap` do.
+- It commits REQUIREMENTS.md as `docs(requirements): ...`, pushes, and
+  opens a PR. That PR is the review gate between discovery and planning.
 
-- `/compose:discover` works in a planning worktree from the trunk,
-  commits REQUIREMENTS.md as `docs(requirements): ...` on a branch,
-  pushes, and opens a PR for review, the same way `/compose:plan` does.
-- The review gate between discovery and planning is that PR.
-
-*Why*: each stage reads the previous stage's document from the trunk, so
-a document that is not committed breaks the handoff.
+*Why*: each stage reads the previous stage's document from the trunk.
+`/compose:discover` once wrote REQUIREMENTS.md into the working tree and
+stopped, and `/compose:plan`, starting from a fresh trunk worktree, never
+saw the uncommitted file (#186). A document that isn't committed breaks
+the handoff.
 
 ## Requirements carry no build status §spec:timeless-requirements
 *Status: not started*
