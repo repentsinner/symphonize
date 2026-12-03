@@ -59,7 +59,9 @@ agent stops or fails. Do not mark the workstream complete on agent return.
 ## 4. Review and deliver
 
 Operate in the linked worktree. Confirm the branch has commits after its
-merge commit or base, and inspect that diff. For source changes, do one
+merge commit or base, and inspect that diff. When the merge resolved a
+conflict, also review the merge's combined diff (`git show --cc <merge>`):
+the resolution is the one change in the merge the batch wrote. For source changes, do one
 focused simplification review. Do a security review and a code review of the
 diff. Fix every security finding and every code-review finding you judge
 real; record a code-review finding you judge a false positive as an open
@@ -70,14 +72,15 @@ again after fixes.
 Remove the shipped workstream from ROADMAP.md and commit that change. Push
 the batch's head to the section branch as a fast-forward, never forced,
 creating `<type>/<section-slug>` on the section's first batch with a draft PR
-against the resolved trunk. Delete the batch branch. Rewrite the section PR's
+against the resolved trunk. Rewrite the section PR's
 title as a conventional commit typed by the section's highest-impact commit,
 and its body: open decisions with recommendations, costly-to-undo first; the
 section's Verify criteria; the workstreams landed; each batch's review and CI
 results. After the section's last workstream, check each Verify criterion,
 record the evidence, and mark the PR ready only when every criterion passed.
 Do not report success until the section branch advanced and the PR records
-the batch. If the push or PR update fails, report the failure and worktree
+the batch. Then delete the batch branch, unless its name equals the section
+branch's, which carries the section PR. If the push or PR update fails, report the failure and worktree
 path.
 
 ## 5. Record result
