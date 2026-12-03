@@ -1153,6 +1153,38 @@ reviews the PR.
 **Rejected alternative:** a recommendation line in the PR body. It relied on a
 person reading each batch's PR, which section delivery removes.
 
+## Gates return control to delivery §spec:gate-continuation
+*Status: not started*
+
+Running the review gates in the main session (§spec:pre-pr-review-gates)
+does not by itself keep delivery going. In one `/conduct:next` run, the
+security gate ran as a background agent; when its report arrived, the
+dispatch layer relayed the report as its final message and the turn
+ended. CI, the push, and the PR never ran. The gate worktree held a
+finished commit that had not been pushed, the loop lock stayed held, and
+nothing reported a failure, so the run looked live for hours. A later
+run found it only through the lock (§spec:batch-isolation).
+
+- A gate's report is input to the next delivery step, never the dispatch
+  layer's final message. After each gate, the dispatch layer continues
+  to the next step in the same turn.
+- When a gate runs in the background, the dispatch layer waits for its
+  result and then continues. The arrival of the result does not end the
+  run.
+- The only final messages `/conduct:next` emits are a PR URL, a reported
+  failure, or a reported stop (red trunk, held lock, blocked on review).
+  Each removes the lock first (§spec:batch-isolation).
+- A run that finds a gate worktree whose gates finished but whose branch
+  is not pushed, or has no PR, reports it as an interrupted delivery and
+  names the steps that remain.
+
+*Why*: the gates exist to make the PR safe to open. A gate that ends the
+run leaves the work unreviewed and unpushed, and leaves no PR to review.
+That is worse than a gate that never ran, because the result looks like
+progress. Moving the gates out of the batch agent fixed the turn ending
+inside a leaf; this section covers the same failure one level up, where
+a reporter's output reads as the run's conclusion.
+
 ## Simplify gate §spec:simplify-gate
 *Status: complete*
 
