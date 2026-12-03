@@ -138,3 +138,146 @@ reaches adopters on its own. §spec:governance-lint
 release-please opens a release PR for notation. Confirm the floating
 `notation--v0` tag then resolves to a commit containing that change.
 Governance-lint passes.
+
+## Quality baseline §road:quality-baseline
+
+### Write the quality baseline fragment §road:quality-fragment
+
+Write `fragments/quality-baseline.md` with the nine principles, each with
+its test and default mechanism, enroll it in `tools/assemble-fragments.sh`
+for `plugins/compose/skills/plan/SKILL.md`,
+`plugins/compose/skills/review/SKILL.md` and
+`plugins/conduct/protocols/batch-agent.md`, list it in
+`fragments/README.md`, and extend the simplify gate's revert rule in
+`plugins/conduct/skills/next/SKILL.md` to its tests.
+§spec:quality-baseline
+
+### Ask about quality in terms of consequences §road:quality-discover-questions
+
+Reword the quality attribute prompts in
+`plugins/compose/skills/discover/SKILL.md` into the consequence questions
+§spec:quality-baseline lists, recorded in the requirements' quality
+attributes. Depends on §road:quality-fragment. §spec:quality-baseline
+
+### Record the quality principles in §spec:architecture §road:quality-plan-record
+
+`/compose:plan` (`plugins/compose/skills/plan/SKILL.md`) records each
+quality principle as a mechanism, "not applicable" with its reason, or a
+user-agreed shortfall with its consequence; applies the defaults under
+`--unattended`; audits for quality failures as gaps; and
+`/compose:roadmap` (`plugins/compose/skills/roadmap/SKILL.md`) has the
+first preparatory workstream install each missing checker. Depends on
+§road:quality-discover-questions. §spec:quality-baseline
+
+**Verify:** In a test repository holding a small web service, run
+`/compose:discover` and confirm it asks the consequence questions
+(downtime, consumers, personal data, internet reach, accessibility) and
+records the answers as quality attributes. Run `/compose:plan` and confirm
+`§spec:architecture` holds a row for each of the nine principles, with a
+mechanism or "not applicable" and its reason; rerun with `--unattended`
+and confirm every applicable row takes its default. Run `/compose:roadmap`
+and confirm the first preparatory workstream installs the dependency
+audit, secret scanning, the static analyzer and, for a UI, the
+accessibility check. Run `/compose:review` on a diff that adds an outside
+call with no timeout and confirm a finding names "Fail explicitly at the
+edge" with the file and line. The fragment drift check and
+governance-lint pass.
+
+## Development principles §road:development-principles
+
+### Write the development principles fragment §road:principles-fragment
+
+Write `fragments/development-principles.md` with the eight named
+principles and the rules for which governs, enroll it in
+`tools/assemble-fragments.sh` for
+`plugins/conduct/protocols/batch-agent.md`,
+`plugins/compose/skills/review/SKILL.md` and the `/code-review` gate in
+`plugins/conduct/skills/next/SKILL.md`, point the Quality Gate's test
+rules and the Boy Scout Rule at it, and list it in `fragments/README.md`.
+§spec:development-principles
+
+### Upgrade dependencies in a section's first batch §road:principles-dependency-upgrade
+
+The batch agent (`plugins/conduct/protocols/batch-agent.md`) upgrades
+dependencies in its own commit when it is a section's first batch,
+`/conduct:next` (`plugins/conduct/skills/next/SKILL.md`) lists the
+moves, adaptations and holds in the section PR body, and the Dependabot
+config `/notation:init` (`plugins/notation/skills/init/SKILL.md`)
+scaffolds waits three days. Depends on §road:principles-fragment.
+§spec:development-principles
+
+**Verify:** Run `/compose:review` on a diff that adds a guard for a case
+nobody has seen and pins a dependency to pass CI; confirm the findings
+name "Proportionate defenses" and "Ship on current dependencies". In a
+test repository with an outdated dependency, run `/conduct:next` on a
+two-batch section; confirm the first batch commits the upgrade before any
+workstream commit, the section PR body lists each move and hold, and the
+second batch leaves the lockfile alone. Run `/notation:init` in an empty
+repository and confirm `.github/dependabot.yml` carries a three-day
+cooldown. The fragment drift check and governance-lint pass.
+
+## Package extraction §road:package-extraction
+
+### Find extraction candidates in the plan audit §road:extraction-candidates
+
+`/compose:plan` (`plugins/compose/skills/plan/SKILL.md`) lists
+extraction candidates in `§spec:architecture`, presents each new one once
+with a recommendation, records a declined candidate until a new consumer
+appears, and reports how many module groups each recent section touched.
+§spec:package-extraction
+
+### Schedule an accepted extraction §road:extraction-roadmap
+
+`/compose:roadmap` (`plugins/compose/skills/roadmap/SKILL.md`) turns an
+accepted candidate into a section whose batches move the module into a
+workspace package with its own manifest, tests, CI job and release
+component, and point each consumer at it. Depends on
+§road:extraction-candidates. §spec:package-extraction
+
+**Verify:** In a test repository where a module that imports no domain
+code is imported by two module groups, run `/compose:plan`; confirm it
+lists the candidate and presents it with a recommendation. Decline it,
+run `/compose:plan` again, and confirm it does not ask again. Accept it
+in a fresh run, run `/compose:roadmap`, and confirm an extraction section
+appears whose workstreams name `packages/<name>`. Confirm a module with
+one consumer is never proposed, and the plan reports module groups per
+section. Governance-lint passes.
+
+## Agent merge §road:agent-merge
+
+### Review each ready section with an independent model §road:agent-merge-reviewer
+
+`/conduct:next` (`plugins/conduct/skills/next/SKILL.md`) runs the
+project's independent reviewer, the Codex CLI by default, on the whole
+section and its evidence once the section PR is ready, and records its
+findings in the PR; `/compose:plan` records the reviewer in
+`§spec:architecture`. §spec:agent-merge
+
+### Revert an agent merge that turns the trunk red §road:agent-merge-revert
+
+`/conduct:next`'s red-trunk check (`plugins/conduct/skills/next/SKILL.md`)
+reverts an agent merge before any other work, then dispatches a repair
+batch for the reverted section. §spec:agent-merge
+
+### Merge qualifying section PRs without a person §road:agent-merge-rule
+
+`/conduct:next` merges a ready section PR when the project has opted in,
+every criterion has evidence, no mechanical signal or tag marks a costly
+change, the independent review passed and CI is green;
+`/compose:plan` records the opt-in, recommends release-please, and
+reports merges made without a person; `/conduct:orchestrate`
+(`plugins/conduct/skills/orchestrate/SKILL.md`) continues past a merged
+section. Depends on §road:agent-merge-reviewer and
+§road:agent-merge-revert. §spec:agent-merge
+
+**Verify:** In a test repository that has opted in, with the Codex CLI
+installed, run a section that changes only internal code; confirm the
+independent review runs and the section PR merges without a person.
+Run a section that adds a migration file and confirm its PR stays open
+with the migration heading the open decisions. Run a section that changes
+a contract test snapshot without the agent tagging it and confirm it stays
+open. Without the Codex CLI, confirm no section merges. After an agent
+merge, make the trunk's CI fail and run `/conduct:next`; confirm it
+reverts the merge before other work, then dispatches a repair batch.
+Confirm `/compose:plan` reports the merges made without a person.
+Governance-lint passes.
