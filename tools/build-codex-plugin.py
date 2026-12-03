@@ -82,6 +82,13 @@ Symphonize batch. Confirm their changes are delivered and they have no
 uncommitted work. Leave all other worktrees and branches untouched. This
 rule overrides the source instruction to remove remaining worktrees.
 """
+        if group == "symphonize" and name == "feedback":
+            body += """
+This skill reports problems and does not implement them. It changes no file
+in the project, creates no worktree, and starts no subagent. Write the issue
+draft to a temporary file outside the repository. This rule overrides the
+adaptations above that mention changing files.
+"""
         (skill / "SKILL.md").write_text(body)
 
 print(f"built {len(list(SKILLS.iterdir()))} Codex skill adapters")

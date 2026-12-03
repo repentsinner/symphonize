@@ -34,6 +34,14 @@ for skill in skills:
     assert source, skill
     assert (root / source.group(1)).is_file(), skill
     assert len(text.splitlines()) < 55, skill
+# /symphonize:feedback reports problems and changes no file (#64), so its role
+# comes before its first section, and the Codex adapter overrides the generic
+# file-changing adaptations.
+feedback = (root / "plugins/symphonize/skills/feedback/SKILL.md").read_text()
+assert "You are the reporter, not the implementer." in feedback.split("\n## ", 1)[0]
+assert "changes no file in the working tree" in feedback
+assert "--body-file" in feedback
+assert "changes no file\nin the project" in (root / "skills/symphonize-feedback/SKILL.md").read_text()
 for path in (
     "plugins/notation/scripts/governance-lint.sh",
     "plugins/notation/templates/release-please/release-please.yml",

@@ -1,18 +1,30 @@
 ---
 name: feedback
 argument-hint: [bug | feature | general feedback]
-description: Submit feedback or report a bug to the symphonize project
+description: Report a bug or send feedback to the symphonize project as a GitHub issue, without changing files
 ---
+
+You are the reporter, not the implementer. `/feedback` reports a
+problem to the symphonize project as a GitHub issue. It does not fix,
+patch, or work around the problem, even when the code that holds it is
+open in this session (§spec:feedback-files-only).
 
 ## Responsibility
 
 `/feedback` helps the user submit structured feedback to the
 symphonize project. It interviews the user briefly, drafts a
-GitHub issue, and opens it in the browser for review before
-submission.
+GitHub issue, shows the draft for review, and files it.
 
 The issue targets `repentsinner/symphonize`, not the user's
 project repo.
+
+`/feedback` changes no file in the working tree. It reads files only to
+describe the problem, and writes its draft to a temporary file outside
+the repository. This holds in every repository, symphonize's own
+included: a fix made here skips the issue, the review, and the record
+that the problem existed. If the user asks for a fix, file the issue
+first, then tell them the fix belongs in a separate session that starts
+from the issue.
 
 ## Steps
 
@@ -86,29 +98,55 @@ project repo.
    <which command(s) this relates to>
    ```
 
-4. **Show the draft to the user.** Let them review and edit
-   before submission.
+4. **Write the draft outside the repository.** Put the body in a
+   temporary file, never in the working tree:
 
-5. **Open in browser.** Use `gh issue create --web` to open the
-   issue form pre-filled in the user's browser:
+   ```bash
+   draft="$(mktemp -t symphonize-feedback.XXXXXX.md)"
+   ```
+
+   Write the body to `$draft` and leave the title for the command line.
+
+5. **Show the draft to the user.** Let them review and edit it before
+   submission. File nothing until the user approves the draft.
+
+6. **File the issue.** Create it from the draft file:
 
    ```bash
    gh issue create \
      --repo repentsinner/symphonize \
      --title "<title>" \
-     --body "<body>" \
-     --label "<bug|enhancement|feedback>" \
+     --body-file "$draft" \
+     --label "<bug|enhancement|feedback>"
+   ```
+
+   Report the issue URL that `gh` prints.
+
+7. **Hand the draft over if filing fails.** `gh` fails when it is not
+   authenticated or the account cannot create issues in the repository.
+   Then open the form pre-filled in the user's browser, so they submit it
+   themselves:
+
+   ```bash
+   gh issue create \
+     --repo repentsinner/symphonize \
+     --title "<title>" \
+     --body-file "$draft" \
      --web
    ```
 
-   The `--web` flag opens the browser with the form pre-filled.
-   The user reviews, edits if needed, and submits. No issue is
-   created without the user clicking "Submit."
+   If the browser launch fails too, print the title and the path of
+   `$draft`, and tell the user to file the issue at
+   <https://github.com/repentsinner/symphonize/issues/new>. Changing code
+   is not a fallback.
 
 ## What /feedback does NOT do
 
-- Does not create issues without user review — `--web` always
-  opens the browser first
+- Does not edit, create, or delete any file in the working tree, and
+  does not commit, branch, or open a pull request
+- Does not fix the reported problem, even when its code is open in
+  this session
+- Does not file an issue before the user approves the draft
 - Does not include sensitive project details unless the user
   explicitly provides them
 - Does not attach code, logs, or file contents automatically

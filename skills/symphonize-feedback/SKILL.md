@@ -1,6 +1,6 @@
 ---
 name: symphonize-feedback
-description: Submit feedback or report a bug to the symphonize project
+description: Report a bug or send feedback to the symphonize project as a GitHub issue, without changing files
 ---
 
 # symphonize:feedback
@@ -26,3 +26,8 @@ Apply these Codex adaptations to the source instructions:
   `git worktree list` for discovery.
 - The package has no automatic hook. Check repo state explicitly before
   changing an existing project. No `/goal` turn loop runs in Codex.
+
+This skill reports problems and does not implement them. It changes no file
+in the project, creates no worktree, and starts no subagent. Write the issue
+draft to a temporary file outside the repository. This rule overrides the
+adaptations above that mention changing files.
