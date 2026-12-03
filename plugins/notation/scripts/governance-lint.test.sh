@@ -355,64 +355,70 @@ echo "== pre-commit plugin cache search =="
 CACHE_LOG="$TEST_ROOT/cache.log"
 export CACHE_LOG
 
-# Installs a stub lint script at cache/<relative path>/scripts under $1.
+# Installs a stub lint script at <tool>/plugins/cache/<relative path>/scripts
+# under home $1, where <tool> is $3 and defaults to .claude.
 install_cached_lint() {
-  local home="$1" rel="$2"
-  mkdir -p "$home/.claude/plugins/cache/$rel/scripts"
-  cat > "$home/.claude/plugins/cache/$rel/scripts/governance-lint.sh" <<EOF
+  local dir="$1/${3:-.claude}/plugins/cache/$2/scripts"
+  mkdir -p "$dir"
+  cat > "$dir/governance-lint.sh" <<EOF
 #!/bin/sh
-echo "ran $rel \$*" > "\$CACHE_LOG"
+echo "ran $2 \$*" > "\$CACHE_LOG"
 EOF
-  chmod +x "$home/.claude/plugins/cache/$rel/scripts/governance-lint.sh"
+  chmod +x "$dir/governance-lint.sh"
 }
 
-# Runs the hook in $1 with $HOME set to $2 and no GOVERNANCE_LINT override.
+# Runs the hook in $1 with $HOME set to $2 and no GOVERNANCE_LINT override,
+# and records which stub ran in CACHE_RAN.
 run_cached_hook() {
   rm -f "$CACHE_LOG"
   LINT_OUT="$(cd "$1" && env -u GOVERNANCE_LINT HOME="$2" .git/hooks/pre-commit 2>&1)"
   LINT_STATUS=$?
+  CACHE_RAN="$(cat "$CACHE_LOG" 2>/dev/null)"
 }
 
 d=$(fixture hook-cache)
 install_hook "$d"
 git -C "$d" add SPEC.md
 
-home="$TEST_ROOT/home-flat"
-install_cached_lint "$home" mkt/notation
-run_cached_hook "$d" "$home"
+flat_home="$TEST_ROOT/home-flat"
+install_cached_lint "$flat_home" mkt/notation
+run_cached_hook "$d" "$flat_home"
 assert_status 'the hook runs a script in the flat cache layout' 0
-assert_contains 'the flat layout is found' "$(cat "$CACHE_LOG" 2>/dev/null)" 'ran mkt/notation '
+assert_contains 'the flat layout is found' "$CACHE_RAN" 'ran mkt/notation '
 
-home="$TEST_ROOT/home-versioned"
+ver_home="$TEST_ROOT/home-versioned"
 for version in 0.2.9 0.2.10 0.2.2; do
-  install_cached_lint "$home" "mkt/notation/$version"
+  install_cached_lint "$ver_home" "mkt/notation/$version"
 done
-install_cached_lint "$home" mkt/notation
-install_cached_lint "$home" other/notation/0.1.99
-run_cached_hook "$d" "$home"
+install_cached_lint "$ver_home" mkt/notation
+install_cached_lint "$ver_home" other/notation/0.1.99
+run_cached_hook "$d" "$ver_home"
 assert_status 'the hook runs a script in the versioned cache layout' 0
-assert_contains 'the highest version runs, ordered numerically' \
-  "$(cat "$CACHE_LOG" 2>/dev/null)" 'ran mkt/notation/0.2.10 '
+assert_contains 'the highest version runs, ordered numerically' "$CACHE_RAN" 'ran mkt/notation/0.2.10 '
 assert_not_contains 'the hook does not report the plugin missing' "$LINT_OUT" 'not found'
 
-install_cached_lint "$home" mkt/notation/0.2.10-0123456789ab
-run_cached_hook "$d" "$home"
+install_cached_lint "$ver_home" mkt/notation/0.2.10-0123456789ab
+run_cached_hook "$d" "$ver_home"
 assert_contains 'a commit-suffixed directory outranks its bare release' \
-  "$(cat "$CACHE_LOG" 2>/dev/null)" 'ran mkt/notation/0.2.10-0123456789ab '
+  "$CACHE_RAN" 'ran mkt/notation/0.2.10-0123456789ab '
 
-install_cached_lint "$home" mkt/notation/0.2.9-fedcba987654
-run_cached_hook "$d" "$home"
+install_cached_lint "$ver_home" mkt/notation/0.2.9-fedcba987654
+run_cached_hook "$d" "$ver_home"
 assert_contains 'a suffix does not lift an older release' \
-  "$(cat "$CACHE_LOG" 2>/dev/null)" 'ran mkt/notation/0.2.10-0123456789ab '
+  "$CACHE_RAN" 'ran mkt/notation/0.2.10-0123456789ab '
+
+install_cached_lint "$ver_home" mkt/notation/0.3.0/plugins/notation .codex
+run_cached_hook "$d" "$ver_home"
+assert_contains 'the Codex cache ranks by the same rule' \
+  "$CACHE_RAN" 'ran mkt/notation/0.3.0/plugins/notation '
 
 run_cached_hook "$d" "$TEST_ROOT/home-empty"
 assert_status 'an absent plugin skips without blocking' 0
 assert_contains 'an absent plugin is reported' "$LINT_OUT" 'notation plugin not found'
 
-home="$TEST_ROOT/home-flat"
-run_cached_hook "$d" "$home"
+run_cached_hook "$d" "$flat_home"
 assert_contains 'without a caller workflow the README profile is skipped' \
-  "$(cat "$CACHE_LOG" 2>/dev/null)" 'ran mkt/notation --readme-type '
+  "$CACHE_RAN" 'ran mkt/notation --readme-type '
 mkdir -p "$d/.github/workflows"
 cat > "$d/.github/workflows/governance-lint.yml" <<'EOF'
 jobs:
@@ -421,10 +427,10 @@ jobs:
     with:
       readme-type: "application"
 EOF
-run_cached_hook "$d" "$home"
+run_cached_hook "$d" "$flat_home"
 assert_contains 'the hook passes the README profile the caller workflow sets' \
-  "$(cat "$CACHE_LOG" 2>/dev/null)" 'ran mkt/notation --readme-type application'
-unset CACHE_LOG
+  "$CACHE_RAN" 'ran mkt/notation --readme-type application'
+unset CACHE_LOG CACHE_RAN
 
 echo "== valid roots and input forms =="
 d=$(fixture valid-library)

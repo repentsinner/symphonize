@@ -266,40 +266,32 @@ fi
 # ${CLAUDE_PLUGIN_ROOT} is unset, so the installed plugin cache is searched
 # instead. GOVERNANCE_LINT overrides the search.
 #
-# The cache keeps every installed version side by side, as notation/<version>/
-# or, for a local install, flat under notation/. Old versions linger, so the
-# hook runs the highest release: numeric fields compare as numbers (0.2.10
-# above 0.2.9), and a flat install ranks below any versioned one. A
-# `<version>-<commit>` directory is the same release installed from a git
-# commit, which is the copy Claude Code activates, so it outranks the bare
-# `<version>` directory and never an older or newer release.
+# Every installed version stays in the cache, so the hook runs the highest
+# one: fields compare as numbers (0.2.10 above 0.2.9), and a flat install
+# ranks below a versioned one. A `<version>-<commit>` directory is the copy
+# Claude Code activates for that release, so it outranks only its bare
+# `<version>` directory. The Codex cache is searched by the same rule.
 script="${GOVERNANCE_LINT:-}"
 if [ -z "$script" ]; then
-  tab="$(printf '\t')"
   script=$(
     for candidate in \
       "$HOME"/.claude/plugins/cache/*/notation/scripts/governance-lint.sh \
-      "$HOME"/.claude/plugins/cache/*/notation/*/scripts/governance-lint.sh
+      "$HOME"/.claude/plugins/cache/*/notation/*/scripts/governance-lint.sh \
+      "$HOME"/.codex/plugins/cache/*/*/*/plugins/notation/scripts/governance-lint.sh
     do
       [ -x "$candidate" ] || continue
-      version=$(printf '%s\n' "${candidate#*/plugins/cache/}" | tr '/' '\n' |
-        grep -E '^[0-9]+(\.[0-9]+)*(-.+)?$' | tail -n 1)
+      version=""
+      IFS=/ read -ra parts <<< "${candidate#*/plugins/cache/}"
+      for part in "${parts[@]}"; do
+        [[ $part =~ ^[0-9]+(\.[0-9]+)*(-.+)?$ ]] && version="$part"
+      done
       IFS=. read -r major minor patch _ <<< "${version%%-*}"
       case "$version" in *-*) suffixed=1 ;; *) suffixed=0 ;; esac
       printf '%s\t%s\t%s\t%s\t%s\n' \
         "${major:-0}" "${minor:-0}" "${patch:-0}" "$suffixed" "$candidate"
-    done | sort -t "$tab" -k1,1n -k2,2n -k3,3n -k4,4n -k5 | tail -n 1 | cut -f5-
+    done | sort -t "$(printf '\t')" -k1,1n -k2,2n -k3,3n -k4,4n | tail -n 1 | cut -f5-
   )
 fi
-
-# CI checks the README heading profile the caller workflow passes as
-# `readme-type`, so the hook reads it from there to run the same contract.
-# Empty skips the profile, as it does in CI.
-readme_type=$(
-  grep -hoE "readme-type:[[:space:]]*[\"']?(library|application)" \
-    "$(git rev-parse --show-toplevel)"/.github/workflows/*.y*ml 2>/dev/null |
-    head -n 1 | grep -oE '(library|application)$'
-)
 
 # Plugin absent: this checkout gets no early warning, which is a worse commit
 # experience but not a wrong one. CI runs the same script and is the authority.
@@ -307,6 +299,15 @@ if [ -z "$script" ] || [ ! -x "$script" ]; then
   echo "pre-commit: notation plugin not found, skipping governance lint (CI still enforces it)" >&2
   exit 0
 fi
+
+# CI checks the README heading profile its caller workflow passes as
+# `readme-type`, so the hook reads it from there to run the same contract.
+# Empty skips the profile, as it does in CI.
+readme_type=$(
+  sed -nE "s/.*readme-type:[[:space:]]*[\"']?(library|application).*/\1/p" \
+    "$(git rev-parse --show-toplevel)"/.github/workflows/*.y*ml 2>/dev/null |
+    head -n 1
+)
 
 # Git hooks run with a minimal PATH and do not inherit an interactive shell,
 # so tools installed under $HOME are absent even when they work in a terminal.

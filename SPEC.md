@@ -256,8 +256,8 @@ installed plugin cache, which keeps each version in its own directory and
 keeps old versions after an upgrade. Reported in #232: the hook searched one
 layout, never matched, and skipped lint on every commit.
 
-- The hook searches the flat and the versioned cache layouts and runs the
-  highest installed release. Version fields compare as numbers, so 0.2.10
+- The hook searches the flat and the versioned Claude Code cache layouts,
+  and the Codex plugin cache, and runs the highest installed release. Version fields compare as numbers, so 0.2.10
   ranks above 0.2.9.
 - A `<version>-<commit>` directory is the same release installed from a git
   commit, the copy Claude Code activates, so it outranks the bare
