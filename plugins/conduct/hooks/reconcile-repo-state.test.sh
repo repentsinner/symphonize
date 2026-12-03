@@ -113,7 +113,9 @@ make_repo() {
   local name="$1"
   local remote="$ROOT/$name-remote.git"
   local work="$ROOT/$name"
-  tgit init --quiet --bare "$remote"
+  # Name the bare remote's HEAD: with no init.defaultBranch it points at a
+  # nonexistent master, and a clone of it checks out nothing to push.
+  tgit init --quiet --bare --initial-branch=main "$remote"
   tgit init --quiet "$work"
   tgit -C "$work" checkout -q -b main
   echo "seed" >"$work/file"
