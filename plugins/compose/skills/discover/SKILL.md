@@ -21,6 +21,30 @@ context. Root requirements provide system-level problem context that
 package-level requirements refine. Do not modify root files — they
 are read-only context.
 
+## 1. Create a requirements worktree
+
+`/plan` reads REQUIREMENTS.md from the trunk, so discovery works from the
+trunk and delivers its document there through a PR. Fetch origin and
+start a worktree from the tip of the integration trunk, the repository's
+own default branch (do not hardcode `main`). Name the branch
+`docs/requirements-<slug>`, where the slug names the product or feature
+area in a few kebab-case words, and the worktree after the branch:
+
+```sh
+git fetch origin
+trunk="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's@^origin/@@')"
+[ -z "$trunk" ] && trunk="$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name 2>/dev/null)"
+[ -z "$trunk" ] && trunk=main
+branch="docs/requirements-<slug>"
+wt="$(git rev-parse --show-toplevel)/.claude/worktrees/$(printf %s "$branch" | tr / -)"
+git worktree add -b "$branch" "$wt" "origin/$trunk"
+```
+
+For symphonize's own repository the trunk resolves to `main`. Work in
+`$wt` from here on, at the same path relative to the repository root, so
+the governance root resolves to the same directory inside the worktree.
+Read any existing REQUIREMENTS.md from there.
+
 ---
 
 Conduct a structured interview to understand the user's problem space and
@@ -151,7 +175,7 @@ vs. system requirements; Singer, *Shape Up* (2019).
 1. **Discovery** — Understand the problem and who has it
 2. **Validation** — Define success criteria and acceptance conditions
 3. **Domain Deep Dive** — Explore the user's domain expertise
-4. **Output** — Create or update REQUIREMENTS.md
+4. **Output** — Create or update REQUIREMENTS.md, commit it, and open a PR
 
 Define "done" before exploring "how" — the same TDD discipline
 applied at the requirements level.
@@ -341,6 +365,23 @@ stays in the user's problem space — no solution design, no architecture,
 no implementation details. That translation happens in
 `/compose:plan` (architecture → SPEC.md) and
 `/compose:roadmap` (workstreams → ROADMAP.md).
+
+### Deliver
+
+Commit REQUIREMENTS.md (at the governance root, inside the worktree) to
+the `docs/requirements-<slug>` branch with a `docs(requirements): ...`
+message, push the branch, and open a PR against the trunk. The PR is the
+review gate between discovery and planning: `/compose:plan` starts from
+the trunk, so it reads these requirements once the PR merges. Review the
+PR with the user before merging, and name `/compose:plan` as the next
+command.
+
+```sh
+git add REQUIREMENTS.md
+git commit -m "docs(requirements): <summary of the change>"
+git push -u origin "$branch"
+gh pr create --base "$trunk" --title "docs(requirements): <summary of the change>" --body "<what the interview captured>"
+```
 
 ## Communication Guidelines
 
