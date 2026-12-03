@@ -168,19 +168,19 @@ tool trains contributors to bypass it. The full local suite belongs to
 nudge, and CI is the gate. Reported in #115. §req:quality-attributes
 
 ## Lint skips slugs inside HTML comments §spec:lint-skips-html-comments
-*Status: not started*
+*Status: complete*
 
-The cross-document reference check skips fenced code and inline code but
-reads HTML comments, where scaffolded templates describe the slug syntax
-with literal placeholders. Those placeholders report as dangling
-references and fail CI. Reported in #114.
+The heading addressing grammar check skips text inside `<!-- ... -->`,
+single-line and multi-line, the same way it skips fenced code and code
+spans. Every slug pass reads the same masked text: definitions, references
+and README derivability. A placeholder slug inside a comment produces no
+finding; the same slug outside a comment, or after a comment that closes on
+the same line, still does. A `<!--` inside a code span or a fence opens no
+comment. Reported in #114.
 
-- The reference check skips text inside `<!-- ... -->`, single-line and
-  multi-line, the same way it skips fenced code.
-- A placeholder slug inside a comment produces no finding; the same slug
-  outside a comment still does.
-
-*Why*: a template comment documents the grammar; it does not use it.
+*Why*: scaffolded templates describe the slug syntax with literal
+placeholders inside comments, and those reported as dangling references and
+failed CI. A template comment documents the grammar; it doesn't use it.
 
 ## Governance in the repository §spec:governance-in-repo
 *Status: complete*
