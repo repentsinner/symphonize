@@ -652,25 +652,22 @@ prose-style fragment.
 a feature ships. Status in two places drifts.
 
 ## Specs are written compressed §spec:write-compressed
-*Status: not started*
+*Status: complete*
 
-`/compose:plan` tells the author that more detail before implementation
-means fewer ambiguities, and applies the spec-compression contract only
-once a section is `complete`. Sections are therefore written with an
-external system's values transcribed into them, which the "reference it,
-don't re-spec it" rule forbids, and the detail reads as settled intent by
-the time it is removed. Reported in #227.
-
-- The compression contract applies when a section is written, not only
-  when it completes.
+- `/compose:plan` applies the spec-compression contract when a section
+  is written, before implementation.
 - `/compose:plan` states that an implementer re-derives values from the
   source a section cites.
 - Completion still triggers a compression pass, for detail that
   implementation made redundant.
 
 *Why*: neither SPEC.md nor ROADMAP.md accepts implementation detail, and
-the batch agent researches what it needs. Detail written into a spec has
-no reader.
+the batch agent researches what it needs, so detail written into a spec
+has no reader. `/compose:plan` once told authors that more detail before
+implementation meant fewer ambiguities and compressed only at
+`complete`. Sections then carried transcribed external values, which the
+"reference it, don't re-spec it" rule forbids, and the detail read as
+settled intent by the time it was removed (#227).
 
 ## Prose linting §spec:prose-linting
 *Status: complete*
@@ -743,8 +740,7 @@ question wrong, so a wrong modal there is an error. SPEC.md is mostly
 rationale, which is made of exactly what IEEE still permits: unavoidable
 situations and statements of fact. Its criteria are present-tense
 descriptions of observable behavior, and spec compression removes `shall`
-that restates the code once a section completes
-(`fragments/spec-compression.md`).
+that restates the code (`fragments/spec-compression.md`).
 A modal rule there flags sound narrative and checks sentences the
 process later deletes, so SPEC.md holds the declarative mood through
 the writing guidance instead of a linter.
