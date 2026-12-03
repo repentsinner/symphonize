@@ -1,6 +1,6 @@
 ---
 name: conduct-review
-description: Integrate a PR — resolve conflicts and check out the branch locally for testing
+description: Integrate a PR — resolve conflicts and check the branch out into a worktree for testing
 ---
 
 # conduct:review

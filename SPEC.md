@@ -2999,7 +2999,7 @@ Reported by the maintainer (#132) and corroborated by two stalls observed in
 practice.
 
 ## Batch isolation §spec:batch-isolation
-*Status: in progress*
+*Status: complete*
 
 A batch agent dispatched with worktree isolation has run in the user's
 main checkout and in another agent's worktree. There its first git
