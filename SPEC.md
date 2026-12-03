@@ -3110,16 +3110,20 @@ explicit reconciliation step. The installation and command guide shows these
 differences.
 
 ## Feedback files and does not fix §spec:feedback-files-only
-*Status: not started*
+*Status: complete*
 
-Run inside a repository that holds the reported code, including
-symphonize's own, `/symphonize:feedback` fixes the problem it was asked
-to report. Reported in #64.
+Run inside a repository that held the reported code, symphonize's own
+included, `/symphonize:feedback` fixed the problem it was asked to
+report (#64).
 
-- `/symphonize:feedback` drafts and files an issue, and changes no file in
-  the working tree.
-- It states its role at the top of the command: it reports problems; it
-  does not implement them.
+- The command opens by stating its role: it reports problems and does
+  not implement them.
+- It drafts and files an issue, and changes no file in the working tree.
+  The draft goes to a temporary file outside the repository, which
+  `gh issue create --body-file` reads.
+- It files only after the user approves the draft. When `gh` cannot
+  create the issue, it opens the pre-filled form in the browser, or
+  prints the draft's path, so the user files it.
 
 *Why*: a fix made in a feedback session skips the issue, the review, and
 the record that a problem existed.
