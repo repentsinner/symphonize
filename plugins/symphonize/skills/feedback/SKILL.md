@@ -58,6 +58,7 @@ from the issue.
    appropriate template:
 
    **Bug:**
+
    ```markdown
    ## What happened
    <description>
@@ -75,6 +76,7 @@ from the issue.
    ```
 
    **Feature request:**
+
    ```markdown
    ## Problem
    <what's missing or painful>
@@ -90,6 +92,7 @@ from the issue.
    ```
 
    **General feedback:**
+
    ```markdown
    ## Feedback
    <description>
