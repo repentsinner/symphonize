@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.25](https://github.com/repentsinner/symphonize/compare/notation--v0.2.24...notation--v0.2.25) (2026-12-04)
+
+
+### Bug Fixes
+
+* **notation:** find the versioned lint script from the pre-commit hook ([a6a7bf4](https://github.com/repentsinner/symphonize/commit/a6a7bf4e2a5fd80d1528eef3c87dda9fc8d92bdb))
+
 ## [0.2.24](https://github.com/repentsinner/symphonize/compare/notation--v0.2.23...notation--v0.2.24) (2026-12-03)
 
 
