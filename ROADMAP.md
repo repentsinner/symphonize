@@ -127,15 +127,11 @@ Governance-lint passes.
 
 ## Quality baseline §road:quality-baseline
 
-### Write the quality baseline fragment §road:quality-fragment
+### Add the quality baseline to theory §road:quality-fragment
 
-Write `fragments/quality-baseline.md` with the nine principles, each with
-its test and default mechanism, enroll it in `tools/assemble-fragments.sh`
-for `plugins/compose/skills/plan/SKILL.md`,
-`plugins/compose/skills/review/SKILL.md` and
-`plugins/conduct/protocols/batch-agent.md`, list it in
-`fragments/README.md`, and extend the simplify gate's revert rule in
-`plugins/conduct/skills/next/SKILL.md` to its tests.
+Add the nine principles, each with its test and default mechanism, to
+`/theory:baseline` (`plugins/theory/skills/baseline/SKILL.md`), and
+extend `/theory:check` to their tests. Depends on §road:theory-check.
 §spec:quality-baseline
 
 ### Ask about quality in terms of consequences §road:quality-discover-questions
@@ -145,42 +141,38 @@ Reword the quality attribute prompts in
 §spec:quality-baseline lists, recorded in the requirements' quality
 attributes. Depends on §road:quality-fragment. §spec:quality-baseline
 
-### Record the quality principles in §spec:architecture §road:quality-plan-record
+### Record the quality principles in PRACTICES.md §road:quality-plan-record
 
-`/compose:plan` (`plugins/compose/skills/plan/SKILL.md`) records each
-quality principle as a mechanism, "not applicable" with its reason, or a
-user-agreed shortfall with its consequence; applies the defaults under
-`--unattended`; audits for quality failures as gaps; and
-`/compose:roadmap` (`plugins/compose/skills/roadmap/SKILL.md`) has the
-first preparatory workstream install each missing checker. Depends on
+`/theory:record` (`plugins/theory/skills/record/SKILL.md`) records each
+quality principle in `PRACTICES.md` as a mechanism, "not applicable" with
+its reason, or a user-agreed shortfall with its consequence; applies the
+defaults under `--unattended`; `/theory:audit` records quality failures
+as gaps; and `/conduct:roadmap` has the first preparatory workstream
+install each missing checker. Depends on
 §road:quality-discover-questions. §spec:quality-baseline
 
 **Verify:** In a test repository holding a small web service, run
 `/compose:discover` and confirm it asks the consequence questions
 (downtime, consumers, personal data, internet reach, accessibility) and
 records the answers as quality attributes. Run `/compose:plan` and confirm
-`§spec:architecture` holds a row for each of the nine principles, with a
+`PRACTICES.md` holds a row for each of the nine principles, with a
 mechanism or "not applicable" and its reason; rerun with `--unattended`
-and confirm every applicable row takes its default. Run `/compose:roadmap`
+and confirm every applicable row takes its default. Run `/conduct:roadmap`
 and confirm the first preparatory workstream installs the dependency
 audit, secret scanning, the static analyzer and, for a UI, the
-accessibility check. Run `/compose:review` on a diff that adds an outside
+accessibility check. Run `/theory:check` on a diff that adds an outside
 call with no timeout and confirm a finding names "Fail explicitly at the
-edge" with the file and line. The fragment drift check and
-governance-lint pass.
+edge" with the file and line. CI passes.
 
 ## Development principles §road:development-principles
 
-### Write the development principles fragment §road:principles-fragment
+### Add the development principles to theory §road:principles-fragment
 
-Write `fragments/development-principles.md` with the eight named
-principles and the rules for which governs, enroll it in
-`tools/assemble-fragments.sh` for
-`plugins/conduct/protocols/batch-agent.md`,
-`plugins/compose/skills/review/SKILL.md` and the `/code-review` gate in
-`plugins/conduct/skills/next/SKILL.md`, point the Quality Gate's test
-rules and the Boy Scout Rule at it, and list it in `fragments/README.md`.
-§spec:development-principles
+Add the eight named principles and the rules for which governs to
+`/theory:baseline` (`plugins/theory/skills/baseline/SKILL.md`), have
+`/theory:check` name them in findings, and point the batch agent's
+Quality Gate test rules and Boy Scout Rule at them. Depends on
+§road:theory-check. §spec:development-principles
 
 ### Upgrade dependencies in a section's first batch §road:principles-dependency-upgrade
 
@@ -192,7 +184,7 @@ config `/notation:init` (`plugins/notation/skills/init/SKILL.md`)
 scaffolds waits three days. Depends on §road:principles-fragment.
 §spec:development-principles
 
-**Verify:** Run `/compose:review` on a diff that adds a guard for a case
+**Verify:** Run `/theory:check` on a diff that adds a guard for a case
 nobody has seen and pins a dependency to pass CI; confirm the findings
 name "Proportionate defenses" and "Ship on current dependencies". In a
 test repository with an outdated dependency, run `/conduct:next` on a
@@ -200,33 +192,33 @@ two-batch section; confirm the first batch commits the upgrade before any
 workstream commit, the section PR body lists each move and hold, and the
 second batch leaves the lockfile alone. Run `/notation:init` in an empty
 repository and confirm `.github/dependabot.yml` carries a three-day
-cooldown. The fragment drift check and governance-lint pass.
+cooldown. CI passes.
 
 ## Package extraction §road:package-extraction
 
-### Find extraction candidates in the plan audit §road:extraction-candidates
+### Find extraction candidates in the theory audit §road:extraction-candidates
 
-`/compose:plan` (`plugins/compose/skills/plan/SKILL.md`) lists
-extraction candidates in `§spec:architecture`, presents each new one once
+`/theory:audit` (`plugins/theory/skills/audit/SKILL.md`) lists
+extraction candidates in `PRACTICES.md`, presents each new one once
 with a recommendation, records a declined candidate until a new consumer
 appears, and reports how many module groups each recent section touched.
-§spec:package-extraction
+Depends on §road:theory-audit. §spec:package-extraction
 
 ### Schedule an accepted extraction §road:extraction-roadmap
 
-`/compose:roadmap` (`plugins/compose/skills/roadmap/SKILL.md`) turns an
+`/conduct:roadmap` (`plugins/conduct/skills/roadmap/SKILL.md`) turns an
 accepted candidate into a section whose batches move the module into a
 workspace package with its own manifest, tests, CI job and release
 component, and point each consumer at it. Depends on
 §road:extraction-candidates. §spec:package-extraction
 
 **Verify:** In a test repository where a module that imports no domain
-code is imported by two module groups, run `/compose:plan`; confirm it
+code is imported by two module groups, run `/theory:audit`; confirm it
 lists the candidate and presents it with a recommendation. Decline it,
-run `/compose:plan` again, and confirm it does not ask again. Accept it
-in a fresh run, run `/compose:roadmap`, and confirm an extraction section
+run `/theory:audit` again, and confirm it does not ask again. Accept it
+in a fresh run, run `/conduct:roadmap`, and confirm an extraction section
 appears whose workstreams name `packages/<name>`. Confirm a module with
-one consumer is never proposed, and the plan reports module groups per
+one consumer is never proposed, and the audit reports module groups per
 section. Governance-lint passes.
 
 ## Agent merge §road:agent-merge
@@ -270,19 +262,11 @@ Governance-lint passes.
 
 ## Codex support checks §road:codex-support-checks
 
-### Check the Codex workflows against their Claude sources §road:codex-drift-check
-
-`tools/test-codex-plugin.py` fails when a behavior `codex-src/next.md` or
-`codex-src/batch-agent.md` states disagrees with
-`plugins/conduct/skills/next/SKILL.md` or
-`plugins/conduct/protocols/batch-agent.md`, keyed on a list of shared
-rules both copies name. §spec:codex-support
-
 ### Resolve adapter paths from an installed package §road:codex-installed-paths
 
 `tools/test-codex-plugin.py` installs the built package into a temporary
 Codex plugin cache and confirms each adapter's source path resolves
-there. Depends on §road:codex-drift-check. §spec:codex-support
+there. Depends on §road:runtime-generated-only. §spec:codex-support
 
 ### Report missing Codex capabilities before changing the project §road:codex-capability-preflight
 
@@ -291,11 +275,249 @@ operation a workflow needs (a git remote, linked worktrees, an
 authenticated `gh`) and reports the missing ones before any change.
 Depends on §road:codex-installed-paths. §spec:codex-support
 
-**Verify:** Edit the section-branch cleanup rule in
-`plugins/conduct/skills/next/SKILL.md` only, run
-`tools/test-codex-plugin.py`, and confirm it fails naming the rule; make
-the same edit in `codex-src/next.md` and confirm it passes. Confirm the
+**Verify:** Confirm the
 test reports each adapter path resolved from the temporary install. In a
 directory with no git remote and no `gh` login, run `conduct-next` under
 Codex and confirm it lists both missing capabilities and changes no file.
 CI's Codex package step and governance-lint pass.
+
+## Generated runtime packages §road:generated-runtime-packages
+
+### Mark runtime-specific steps in the Claude sources §road:runtime-markers
+
+Define a runtime-scoped block marker, teach `tools/build-codex-plugin.py`
+to emit each marked step only for its runtime, and fold
+`codex-src/next.md` and `codex-src/batch-agent.md` into
+`plugins/conduct/skills/next/SKILL.md` and
+`plugins/conduct/protocols/batch-agent.md` as marked steps.
+§spec:generated-runtime-packages
+
+### Generate every runtime package from its source §road:runtime-generated-only
+
+Delete `codex-src/`, generate the Codex `conduct-next` skill and batch
+protocol from the marked sources, and make `tools/test-codex-plugin.py`
+fail on any generated file with no source; CI already fails on a stale
+regeneration. Depends on §road:runtime-markers.
+§spec:generated-runtime-packages
+
+**Verify:** Confirm `codex-src/` is gone. Change a shared rule in
+`plugins/conduct/skills/next/SKILL.md`, run
+`uv run --no-project python tools/build-codex-plugin.py`, and confirm the
+Codex `conduct-next` skill carries the change with no hand edit. Confirm
+a Claude-only step is absent from the Codex output and a Codex-only step
+absent from the Claude skill. Add a stray file under the generated
+`skills/` tree and confirm `tools/test-codex-plugin.py` fails naming it.
+CI passes.
+
+## Intent and execution §road:intent-execution
+
+### Declare each plugin's writes and check them in CI §road:writer-declarations
+
+Each plugin declares the governance files and fields it writes, a check
+under `tools/` fails CI when two plugins declare one field and names both,
+and `.github/workflows/ci.yml` runs it. §spec:document-ownership
+
+### Lint the roadmap forms a builder reads §road:roadmap-forms-lint
+
+Notation's contract documentation defines the ROADMAP section,
+workstream, dependency, blocked and `**Verify:**` forms and the section
+states, and `plugins/notation/scripts/governance-lint.sh` reports a
+workstream with no `§spec:` citation, a ROADMAP section with no
+`**Verify:**` block, and a dependency that names no `§road:` workstream,
+with tests in `governance-lint.test.sh`. §spec:document-ownership
+
+### Move the roadmap command to conduct §road:roadmap-to-conduct
+
+Move `plugins/compose/skills/roadmap/` to
+`plugins/conduct/skills/roadmap/` as `/conduct:roadmap`, update its
+declared writes, the fragment registry in `tools/assemble-fragments.sh`,
+the Codex package, and every reference in skills and READMEs. Depends on
+§road:writer-declarations and §road:runtime-generated-only.
+§spec:document-ownership
+
+### State the builder contract §road:builder-contract
+
+Notation's contract documentation states the builder contract's input,
+output and policies, and `/conduct:next`
+(`plugins/conduct/skills/next/SKILL.md`) cites it for the PR it opens:
+each landed section cited, evidence per observable behavior, open
+decisions named. Depends on §road:roadmap-forms-lint.
+§spec:builder-contract
+
+**Verify:** Run `/conduct:roadmap` on a spec section and confirm it
+writes ROADMAP.md, and that `/compose:roadmap` no longer exists. Add a
+ROADMAP section with no `**Verify:**` block and a workstream with no
+`§spec:` citation, run `/notation:lint`, and confirm it reports both.
+Declare a write to SPEC.md status lines in compose as well as conduct and
+confirm CI fails naming both plugins and the field. Run `/conduct:next`
+on a one-PR spec section and confirm the PR cites the section, gives
+evidence per behavior and lists open decisions. CI passes.
+
+## Checked seams §road:checked-seams
+
+### Give each shared fragment an owning plugin §road:fragment-owners
+
+Move each fragment's source into the plugin that owns it (notation for
+governance-root resolution and prose style), and make
+`tools/assemble-fragments.sh` refuse a fragment whose consumer does not
+declare the owner as a dependency. Depends on §road:roadmap-to-conduct.
+§spec:checked-seams
+
+### Move the pipeline story to the umbrella plugin §road:pipeline-in-umbrella
+
+`plugins/symphonize/README.md` and its skills state which command
+follows which, and compose's and conduct's skills, protocol and hooks
+report outcomes as document state, with no reference to each other's
+commands. Depends on §road:roadmap-to-conduct. §spec:checked-seams
+
+### Fail CI on a reference outside a plugin's dependencies §road:seam-check
+
+A check under `tools/` fails CI when a plugin's files name another
+plugin's commands, files or paths that its `dependencies` do not list,
+naming the plugin, the file and the plugin reached; `.github/workflows/ci.yml`
+runs it. Depends on §road:fragment-owners and §road:pipeline-in-umbrella.
+§spec:checked-seams
+
+### Lint example governance documents §road:notation-examples
+
+Notation holds example governance documents covering every form its
+contract defines, and CI lints them and every governance-file example a
+skill shows. Depends on §road:roadmap-forms-lint. §spec:checked-seams
+
+**Verify:** Add `/conduct:next` to a compose skill and confirm CI fails
+naming compose, the file and conduct. Install compose alone in a test
+repository, run `/compose:plan`, and confirm its handoff names document
+state and no conduct command; confirm the umbrella README maps it to the
+next command. Break the `**Verify:**` form in a roadmap example inside a
+skill and confirm CI fails. CI passes.
+
+## Theory plugin §road:theory-plugin
+
+### Create theory with its baseline skill §road:theory-baseline
+
+Create `plugins/theory/` with its manifest, marketplace entry and release
+component, move the architecture baseline from
+`fragments/architecture-baseline.md` into `/theory:baseline`, and declare
+theory as a dependency of compose and conduct. Depends on
+§road:seam-check. §spec:theory
+
+### Record practices in PRACTICES.md §road:theory-record
+
+`/theory:record` agrees mechanisms with the user, writes `PRACTICES.md`
+and the agent instructions line, theory holds an example `PRACTICES.md`
+that CI checks, and `/compose:plan` calls it in place of writing
+`§spec:architecture`. Depends on §road:theory-baseline. §spec:theory
+
+### Audit the codebase from theory §road:theory-audit
+
+`/theory:audit` takes over the debt audit from
+`plugins/compose/skills/plan/SKILL.md`, updates the gaps in
+`PRACTICES.md` and reports the trend, and `/compose:plan` calls it on
+each run. Depends on §road:theory-record. §spec:theory
+
+### Gate diffs with theory §road:theory-check
+
+`/theory:check` judges a diff against `PRACTICES.md` with the
+simplification, security and code-review checks, and the gates in
+`plugins/conduct/skills/next/SKILL.md` and the batch agent protocol call
+it and `/theory:baseline` in place of the assembled baseline. Depends on
+§road:theory-audit and §road:builder-contract. §spec:theory
+§spec:builder-contract
+
+**Verify:** In a test repository with no SPEC.md, install theory alone;
+confirm nothing else installs. Run `/theory:record` and confirm it writes
+`PRACTICES.md` and adds one line to `CLAUDE.md`. Add an outside call with
+no timeout, run `/theory:check`, and confirm a finding names the
+principle, file and line. Run `/theory:audit` and confirm it records the
+gap and reports the count against the previous run. In a full install,
+run `/compose:plan` and `/conduct:next` and confirm both use theory and
+neither writes `PRACTICES.md`. Confirm
+`fragments/architecture-baseline.md` is gone. CI passes.
+
+## Spec fidelity §road:spec-fidelity
+
+### Settle complete sections in /compose:plan §road:settle-sections
+
+`/compose:plan` settles each `complete` section it finds unsettled,
+replacing the compression contract in `fragments/spec-compression.md`
+and the plan skill with settling, and `/conduct:clean` and the batch
+agent stop compressing. Depends on §road:fragment-owners.
+§spec:spec-fidelity §spec:document-ownership
+
+### Trace requirements and spec in lint §road:req-spec-trace
+
+`plugins/notation/scripts/governance-lint.sh` reports each success
+criterion no SPEC section cites and each SPEC section that cites no
+requirement, with tests in `governance-lint.test.sh`.
+§spec:spec-fidelity
+
+### Cite sections from acceptance checks §road:acceptance-citations
+
+Notation's contract defines how an acceptance check cites a section,
+and `/notation:lint` reports each observable behavior of a `complete`
+section no check cites, each citation to a missing section, and each
+section's computed state, accepting status lines and reporting the
+sections still on one. Depends on §road:req-spec-trace.
+§spec:spec-fidelity §spec:document-ownership
+
+### Keep spec and code in step §road:spec-drift
+
+`/conduct:next` requires a PR that changes observable behavior to change
+the section that states it, and `/theory:audit` reports each
+contradiction between a section, its code and its checks, with the
+section, file and line. Depends on §road:acceptance-citations and
+§road:theory-audit. §spec:spec-fidelity
+
+**Verify:** Mark a SPEC section `complete` with an observable behavior
+no check cites, run `/notation:lint`, and confirm it reports the
+behavior; add a check citing the section and confirm the report clears
+and lint shows the section's computed state. Add a section that cites no
+requirement and confirm lint reports it. Run `/compose:plan` on a
+repository with a completed section holding plan-time text and confirm
+the text goes while boundary behavior stays. Run `/conduct:next` on a
+change to behavior with no spec edit and confirm it stops. Change code
+to contradict its section, run `/theory:audit`, and confirm it reports
+the section, file and line. CI passes.
+
+## Measured value §road:measured-value
+
+### Run command evals against fixture repositories §road:command-evals
+
+Build an eval harness that runs a command against a fixture repository
+in a sandbox and grades the result, with first evals for
+`/theory:check` and `/theory:audit` on seeded defects, `/compose:discover`
+on a buried requirement, and `/compose:plan` output. Depends on
+§road:theory-check. §spec:measured-value
+
+### Run the ablation benchmark §road:ablation-benchmark
+
+Run each fixture's brief through the bare agent, compose, compose with
+theory, and the full pipeline, five times each, with two follow-up
+change requests, graded by the fixture's hidden acceptance suite outside
+the sandbox. Blocked — the fixtures and their acceptance suites live in a
+private repository a person creates. Unblocked when that repository
+exists. Depends on §road:command-evals. §spec:measured-value
+
+### Rebuild a part from its documents §road:rebuild-eval
+
+Give an agent one section's or package's governance documents with no
+code or checks, build it in the sandbox, and run the part's acceptance
+checks against the rebuild, reporting each failing check as a spec gap.
+Depends on §road:command-evals and §road:acceptance-citations.
+§spec:measured-value §spec:spec-fidelity
+
+### Report value per release §road:benchmark-report
+
+Record each release's benchmark and rebuild results beside the previous
+release's, and propose cutting or shrinking a part whose gain falls
+within the spread across two model releases. Depends on
+§road:ablation-benchmark and §road:rebuild-eval. §spec:measured-value
+
+**Verify:** Run the `/theory:check` eval and confirm it reports defects
+found and false reports against the seeded set. Run the benchmark on one
+fixture and confirm the report lists each configuration's acceptance
+results, regressions, tokens, time, decisions asked and PRs read, with
+the spread over five runs. From inside a configuration's sandbox, confirm
+the acceptance suite is unreachable on disk and over the network. Run
+the rebuild eval on one package and confirm each failing check names a
+section. Confirm the release report compares with the previous release.
