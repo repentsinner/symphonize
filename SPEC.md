@@ -1221,6 +1221,9 @@ Spending the agent spawns on prose is noise. §req:quality-attributes
 ## Architecture baseline §spec:architecture-baseline
 *Status: complete*
 
+Theory owns this section's behavior (§spec:theory): the adopter's record is
+`PRACTICES.md`, and `/theory:record` and `/theory:audit` write it.
+
 Every project the pipeline plans and builds meets eight architecture
 principles from its first commit: separate policy from mechanism, point
 dependencies at what changes least, make boundaries explicit and
@@ -1316,6 +1319,9 @@ Tradeoffs accepted:
 
 ## Debt paydown §spec:debt-paydown
 *Status: complete*
+
+Theory owns this section's behavior (§spec:theory): the adopter's record is
+`PRACTICES.md`, and `/theory:record` and `/theory:audit` write it.
 
 A brownfield codebase built through the pipeline accumulates debt
 unless the pipeline itself pays it down. The pipeline's users ask for
@@ -1673,6 +1679,9 @@ Tradeoffs accepted:
 ## Development principles §spec:development-principles
 *Status: not started*
 
+Theory owns these principles (§spec:theory): `/theory:baseline` carries
+their text in place of the fragment named below.
+
 Review gates keep catching the same agent habits: guards for cases nobody
 has seen, checks for conditions the system cannot decide, invented
 formats where a standard fits, re-derived copies of a tool's verdict, raw
@@ -1780,6 +1789,11 @@ Tradeoffs accepted:
 
 ## Quality baseline §spec:quality-baseline
 *Status: not started*
+
+Theory owns this section's behavior (§spec:theory): `/theory:baseline`
+carries the principles in place of the fragment named below, and the
+adopter's record is `PRACTICES.md`, which `/theory:record` and
+`/theory:audit` write.
 
 The architecture baseline holds a system's structure from its first
 commit (§spec:architecture-baseline). Nothing holds how the system
@@ -2308,6 +2322,9 @@ version line via the `{plugin}--v{version}` tag convention:
   product: `yolo`, which drives the full pipeline end to end
   (`/compose:plan` → `/compose:roadmap` → `/conduct:next`), and `feedback`,
   the meta command for reporting issues to the symphonize project itself.
+
+§spec:theory adds a fifth plugin, theory, with no dependencies, which
+compose and conduct declare.
 
 notation has no dependencies; compose and conduct each declare a plugin
 `dependencies` on notation; symphonize declares `dependencies` on compose
@@ -3123,3 +3140,235 @@ to report. Reported in #64.
 
 *Why*: a fix made in a feedback session skips the issue, the review, and
 the record that a problem existed.
+
+## Document semantics and writers §spec:document-ownership
+*Status: not started*
+
+The build loop reads roadmap rules that exist only in the instructions
+for writing a roadmap: workstream dependencies, `**Verify:**` blocks, and
+the rule that a section ends with the workstream that reaches the
+product's surface. Notation checks the documents' syntax, so a change to
+how compose writes a roadmap can break conduct with no failing check.
+Conduct also edits documents compose owns: it sets status lines, removes
+finished workstreams, and compresses completed spec sections.
+§req:hardened-seams
+
+Observable behavior:
+
+- Notation's contract (§spec:notation-contract) defines the meaning
+  conduct and compose rely on, as well as the syntax: the ROADMAP section,
+  workstream, dependency, blocked and `**Verify:**` forms, the workstream
+  that reaches the surface, and the SPEC status states with their
+  transitions (`not started` → `in progress` → `complete`).
+- governance-lint checks the parts of that meaning a document shows: each
+  workstream cites a `§spec:` section, each ROADMAP section carries a
+  `**Verify:**` block, and each dependency names a `§road:` workstream.
+- Notation's contract names one writer for each governance file and
+  field:
+
+  | File or field | Writer |
+  | --- | --- |
+  | REQUIREMENTS.md | compose |
+  | SPEC.md sections, including their creation as `not started` and their compression once complete | compose |
+  | SPEC.md status transitions | conduct |
+  | ROADMAP.md sections and workstreams | compose |
+  | Removal of a finished workstream, and of a section it empties | conduct |
+  | PRACTICES.md | theory (§spec:theory) |
+  | `.symphonize-progress.local.md` | conduct |
+
+- Each plugin declares the governance files and fields it writes. CI
+  fails when two plugins declare one field, and the failure names both
+  plugins and the field.
+- `/compose:plan` compresses each `complete` section it finds
+  uncompressed. `/conduct:clean` and the batch agent no longer compress.
+
+*Why* notation holds the meaning: compose and conduct are peers over
+notation (§spec:governance-schema). When the rules one reads and the
+other writes live in either of them, the peer depends on its sibling's
+internals. In notation, both depend on the one contract CI checks.
+
+*Why* conduct keeps the status transitions and the workstream removals:
+both record what landed, which conduct knows first. Moving them to
+compose would leave every document behind the trunk until compose next
+runs. Compression rewrites a section's content, so it is compose's.
+
+Rejected alternatives:
+
+- **Conduct writes no governance file.** Rejected: status would lag every
+  merge, and the loop selects work by reading what remains.
+- **Ownership by file only.** Rejected: SPEC.md and ROADMAP.md each carry
+  content and execution state, and splitting them into more files adds
+  documents for an adopter to read.
+
+Tradeoffs accepted:
+
+- A completed section stays uncompressed until `/compose:plan` next runs.
+- governance-lint checks the shape of the roadmap meaning, not whether
+  the last workstream reaches the surface. That stays with review.
+
+## Theory plugin §spec:theory
+*Status: not started*
+
+The build-practice advice exists only as fragments pasted into compose
+and conduct (§spec:plugin-packaging), and its project record is a
+section inside SPEC.md that `/compose:plan` writes. A project that runs
+none of the pipeline cannot adopt it, and SPEC.md gains a second
+writer. §req:hardened-seams §req:modular-adoption
+
+Theory is a fifth plugin in the marketplace (§spec:governance-schema).
+It owns the architecture baseline (§spec:architecture-baseline), the
+quality baseline (§spec:quality-baseline), the development principles
+(§spec:development-principles), and the debt ledger they produce
+(§spec:debt-paydown). It depends on no other plugin.
+
+Observable behavior:
+
+- `/theory:baseline` carries the principles, each with its test and
+  default mechanism. Its description makes Claude load it when code is
+  written or reviewed, and it directs the agent to the project's record.
+- `/theory:record` agrees each principle's mechanism with the user, and
+  writes `PRACTICES.md` at the repository root: the mechanism and
+  enforcement of each principle, or "not applicable" with the reason, or
+  an accepted shortfall with its consequence and the user's agreement;
+  each checker, its CI step and its baseline path; and the recorded gaps,
+  each with its location and consequence, and marked when an attacker can
+  reach it. It adds one line to the project's agent instructions file
+  (`CLAUDE.md` or `AGENTS.md`) that names `PRACTICES.md` and
+  `/theory:baseline`.
+- `/theory:audit` finds baseline failures, security findings and
+  extraction candidates (§spec:package-extraction), updates the gaps in
+  `PRACTICES.md`, and reports the count of baseline entries and gaps
+  against the previous run.
+- `/theory:check` judges a diff against `PRACTICES.md` and reports each
+  failed test with the principle, file and line.
+- An adopter who installs theory alone runs `/theory:record`, then
+  `/theory:check` before each PR and `/theory:audit` from time to time.
+  No SPEC.md, ROADMAP.md or other plugin is needed.
+- In the pipeline, `/compose:plan` calls `/theory:record` when
+  `PRACTICES.md` is absent and `/theory:audit` on each run.
+  `/compose:roadmap` reads the gaps to place preparatory workstreams
+  (§spec:preparatory-refactoring). The batch agent loads
+  `/theory:baseline`, and the gates in `/conduct:next` call
+  `/theory:check`. Compose and conduct read `PRACTICES.md`, never write
+  it, and carry none of theory's principle text.
+- Where another section names the adopter's `§spec:architecture` record,
+  the record is `PRACTICES.md`, and where it names `/compose:plan` writing
+  that record, `/theory:record` or `/theory:audit` writes it.
+
+*Why* a file of its own and not a SPEC.md section: a standalone adopter
+would otherwise carry compose's document and notation's grammar to hold
+theory's data, and SPEC.md would have two writers
+(§spec:document-ownership).
+
+*Why* `PRACTICES.md`: the file records how the project builds and what
+it owes, not the design of what it builds.
+
+*Why* the agent instructions line: an agent reads its instructions file
+on every session and finds no other file unprompted. Enforcement does
+not rest on the agent reading it. The checkers run in CI and
+`/theory:check` gates each PR.
+
+*Why* a skill call and not pasted text: a skill invoked by its
+`plugin:skill` name loads that skill's text into the conversation, and a
+plugin's `dependencies` installs theory with compose or conduct. The
+text then has one copy, versioned with theory.
+
+Rejected alternatives:
+
+- **The record in SPEC.md's `§spec:architecture`.** Rejected for the
+  reasons above.
+- **Theory inside the umbrella plugin.** Rejected: installing the
+  umbrella installs everything, so theory could not stand alone.
+- **Build-time copies sourced from theory.** Rejected: the copies stay,
+  and a standalone adopter still gets nothing.
+- **Compose and conduct read the record only.** Rejected: the batch
+  agent would lose the principles that have no per-project choice.
+
+Tradeoffs accepted:
+
+- Installing compose or conduct also installs theory.
+- An adopter's `§spec:architecture` section moves to `PRACTICES.md`, with
+  no migration path before 1.0.
+- The batch agent calls `/theory:baseline` itself. The docs do not
+  confirm that a subagent's `skills:` preload accepts a plugin-namespaced
+  name, so the protocol does not rely on it.
+
+## Checked seams between plugins §spec:checked-seams
+*Status: not started*
+
+Compose and conduct name each other's commands in about fifteen places,
+so a plugin installed alone points its user at commands they lack.
+Nothing fails when one plugin's text starts to rely on another's
+internals. §req:hardened-seams
+
+Observable behavior:
+
+- A plugin's skills, protocols, hooks and scripts name another plugin's
+  commands, files or paths only when the plugin declares it in
+  `dependencies`. CI fails a PR that adds any other reference, and the
+  failure names the plugin, the file, and the plugin it reached.
+- The umbrella plugin depends on every plugin and holds the pipeline:
+  which command follows which, and what each hands to the next.
+- Compose and conduct report outcomes as document state, such as "this
+  section fits one PR" or "this section has no workstream that reaches
+  the surface", and do not name the other's commands.
+- Notation holds example governance documents covering every form its
+  contract defines. CI lints them, and lints each governance-file example
+  a skill shows, so a format change that breaks a consumer's example
+  fails the PR.
+- Theory holds an example `PRACTICES.md`, and CI checks it against
+  theory's own format.
+- Text shared by several plugins is assembled only from a plugin they
+  all declare as a dependency, such as notation's governance-root
+  resolution.
+
+*Why* the dependency list is the boundary: it already decides what an
+install brings, so a reference outside it is a reference to something
+the adopter may lack.
+
+*Why* examples as the contract test: compose's and conduct's
+instructions are prose, and the documents they write and read are what
+can be checked. An example that stops passing shows the drift before a
+live run does.
+
+Rejected alternatives:
+
+- **Review alone holds the seams.** Rejected: the cross-references
+  accumulated under review. §req:hardened-seams
+- **Name the other plugin's command when it is installed.** Rejected: the
+  text still depends on the sibling's command names.
+
+Tradeoffs accepted:
+
+- A user of compose or conduct alone sees the next step as document
+  state, not a command name. The umbrella names the command.
+
+## Generated runtime packages §spec:generated-runtime-packages
+*Status: not started*
+
+The Codex copies of `/conduct:next` and the batch agent protocol are
+kept by hand under `codex-src/`, and they drifted from their sources
+twice in one week. §req:hardened-seams §spec:codex-support
+
+Observable behavior:
+
+- Each runtime package is generated from the Claude plugin source. No
+  runtime-specific copy of a skill or protocol is kept by hand.
+- A step that differs by runtime is marked in the source and scoped to
+  its runtime. The generator emits the step for that runtime only.
+- CI regenerates every runtime package and fails on any difference, and
+  on any generated file with no source.
+
+*Why* one source with scoped steps: a fix to the shared behavior lands
+once. A runtime difference is visible beside the behavior it changes,
+where a reviewer of either sees both.
+
+Rejected alternatives:
+
+- **A drift check between hand copies and sources**
+  (§road:codex-drift-check). Rejected: the check finds the drift; one
+  source removes it.
+
+Tradeoffs accepted:
+
+- The Claude sources carry runtime markers for the steps that differ.
