@@ -749,3 +749,30 @@ Enough when:
   a person keeps in step by hand.
 - Moving a part to its own repository is a move of its files, with no
   rewrite of what they say.
+- A different builder, such as another runtime's own goal loop or a
+  person, can take a spec section and land it, with no change to the
+  parts that shape the product or advise on practice.
+
+## Measured value §req:measured-value
+
+Symphonize adds steps to an agent's work: interviews, specs, plans,
+gates. Each step costs tokens, time and a person's attention, and pays
+off only if the result is better than the agent would produce alone.
+Nobody knows today whether it is, for which part, or by how much. Agent
+capability changes with each model release: a newer agent's own goal
+loop already does much of what the build loop does. A part that helped
+last quarter may now cost more than it returns, and nothing would show
+it.
+
+Enough when:
+
+- For each part, the maintainer can see how much better a fixed set of
+  projects turns out with it than without it, in features that work,
+  regressions, cost, time and the person's attention.
+- A project's later features are measured as well as the first, so a
+  part that claims to keep a codebase easy to change can show it.
+- The measurement runs again on each new model, and its results stay
+  comparable across releases.
+- When a part stops making a difference, the measurement says so before
+  the maintainer has to guess.
+- No part is graded by anything it can see while it works.
