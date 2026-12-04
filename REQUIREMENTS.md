@@ -710,3 +710,42 @@ Enough when:
   person before it lands on the trunk.
 - A day of unattended work leaves no stack of batch PRs waiting on each
   other for a person.
+
+## Parts that hold their shape §req:hardened-seams
+
+Symphonize does four jobs: the governance file conventions, shaping what
+to build (requirements, spec, roadmap), running the build loop, and
+advising how to build systems that stay easy to change. Only the
+conventions have a boundary that something checks. The other three lean
+on each other in ways nothing checks:
+
+- The build loop relies on roadmap rules that exist only in the
+  instructions for writing a roadmap. A change to how roadmaps are written
+  can break the loop, and no check notices until a live run misbehaves.
+- The build-practice advice exists only as copies pasted into the shaping
+  and building instructions. Nobody can adopt it without the whole
+  pipeline, though a project that never runs the pipeline needs it as
+  much.
+- Two parts change the same governance files, so a fault in either can
+  leave a document in a state its owner never wrote.
+- The copies for other agent runtimes are kept by hand, and they drifted
+  from the source twice in one week before a person noticed.
+
+Moving any part to its own repository (§req:reusable-extraction) today
+would carry these hidden dependencies with it, and they would surface as
+breakage in someone else's project. §req:modular-adoption
+
+Enough when:
+
+- A change inside one part needs no edit, rereading or retest of another
+  part, unless it changes what that part offers the others.
+- A PR that makes one part depend on another's internals fails CI, and
+  the failure names the part and the dependency.
+- An adopter can install any one part alone, including the build-practice
+  advice for a project that runs none of the pipeline, and it works with
+  no reference to a part they did not install.
+- Each governance file, and each field in it, has one part that writes it.
+- Every agent runtime symphonize supports receives each part with no copy
+  a person keeps in step by hand.
+- Moving a part to its own repository is a move of its files, with no
+  rewrite of what they say.
