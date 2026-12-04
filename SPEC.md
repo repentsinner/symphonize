@@ -654,6 +654,10 @@ a feature ships. Status in two places drifts.
 ## Specs are written compressed §spec:write-compressed
 *Status: not started*
 
+Settling (§spec:spec-fidelity) replaces the compression contract. Here,
+written compressed means written without internal steps or transcribed
+external values, and with boundary behavior at full detail.
+
 `/compose:plan` tells the author that more detail before implementation
 means fewer ambiguities, and applies the spec-compression contract only
 once a section is `complete`. Sections are therefore written with an
@@ -3159,7 +3163,7 @@ all:
 
 | Side | Files | Writer |
 | --- | --- | --- |
-| Intent | REQUIREMENTS.md; SPEC.md sections, their creation and their compression | compose |
+| Intent | REQUIREMENTS.md; SPEC.md sections, their creation and their settling (§spec:spec-fidelity) | compose |
 | Practice | PRACTICES.md | theory (§spec:theory) |
 | Execution | ROADMAP.md; in-flight state such as `.symphonize-progress.local.md`; PRs | the builder (§spec:builder-contract) |
 
@@ -3184,8 +3188,8 @@ Observable behavior:
   block, and each dependency names a `§road:` workstream.
 - Each plugin declares the files and fields it writes. CI fails when two
   plugins declare one, and the failure names both plugins and the field.
-- `/compose:plan` compresses each `complete` section it finds
-  uncompressed. No builder compresses.
+- `/compose:plan` settles each `complete` section it finds unsettled
+  (§spec:spec-fidelity). No builder settles.
 
 *Why* the line falls between intent and execution: a SPEC section's
 observable behavior is what every builder consumes, whether conduct,
@@ -3218,7 +3222,7 @@ Tradeoffs accepted:
   without them keep a status line until they add them.
 - `/compose:roadmap` users move to `/conduct:roadmap`, with no alias
   before 1.0.
-- A completed section stays uncompressed until `/compose:plan` next runs.
+- A completed section stays unsettled until `/compose:plan` next runs.
 
 ## Builder contract §spec:builder-contract
 *Status: not started*
@@ -3475,6 +3479,14 @@ Observable behavior:
   that invites a security flaw. Each fixture's acceptance suite is
   written before any configuration runs on it, and no configuration sees
   it.
+- A configuration runs in a sandbox that holds only the brief and an
+  empty repository, with network access only to package registries. The
+  grader copies the finished repository out and runs the acceptance
+  suite elsewhere, through the product's surface, so the suite is never
+  on a path the agent can reach.
+- Fixtures stay private, and each has paraphrased variants that rotate
+  between releases. A score that holds on old fixtures and drops on new
+  ones marks contamination.
 - Graders are deterministic where they can be: hidden tests, linters
   and checkers. Prose is graded by a model against a rubric, calibrated
   on runs a person graded.
@@ -3506,3 +3518,81 @@ Tradeoffs accepted:
 - Each release spends tokens on the benchmark.
 - Four fixtures sample the space of projects. A part can help on
   projects they don't cover, and the benchmark will not show it.
+
+## Spec fidelity §spec:spec-fidelity
+*Status: not started*
+
+Compression shrank each SPEC section once its code landed, so that people
+and agents could read the spec within their limits. It cut two kinds of
+detail: detail the code repeats, which drifts unless something checks it,
+and boundary behavior, such as edge cases and the project's own formats.
+Without the second, no one can rebuild a part from the governance
+documents, and nothing checks that the spec and the code still agree.
+§req:rebuildable-from-docs
+
+A reader of a large spec reads one section and the sections it cites,
+found by slug (§spec:heading-addressing), and a package's governance
+travels with the package (§spec:directory-scoped-governance). Size is a
+matter of navigation, so settling removes only what drifts.
+
+When a section's code lands, `/compose:plan` **settles** it:
+
+| Content | On settling |
+| --- | --- |
+| Intent and rationale: the *Why*, rejected alternatives, tradeoffs | Kept. Changed only when the decision changes. |
+| Boundary behavior: observable behavior, the project's own formats, error behavior, state machines, edge cases a user can reach | Kept at full detail. A format another body defines is cited, not copied. |
+| Internal steps: algorithms, module layout, pseudocode | Removed. Where a step was a decision, the decision and its reason stay. |
+| Plan-time text: sequencing, migration steps, open questions | Removed. Git holds it. |
+| An approved difference between the build and the plan | Written into the section in the PR that makes it. |
+
+Observable behavior:
+
+- A PR that changes observable behavior changes the section that states
+  it, in the same PR. A PR that changes a section's observable behavior
+  without code that implements it leaves the section `in progress`.
+- Each acceptance check cites the section whose behavior it checks.
+  `/notation:lint` reports each observable behavior of a `complete`
+  section that no check cites, and each check that cites a slug no
+  section carries.
+- `/notation:lint` reports each success criterion in REQUIREMENTS.md that
+  no SPEC section cites, and each SPEC section that cites no requirement.
+- A drift audit reads a section, the code that implements it and its
+  checks, and reports each contradiction with the section, file and
+  line. It runs in CI on the sections a PR changes, and on the whole
+  repository from `/theory:audit`.
+- The spec states each rule once, and the checks hold its examples.
+- A clean-room rebuild eval (§spec:measured-value) gives an agent the
+  governance documents for one section or package, and no code or
+  checks. It builds the part in a sandbox, and the part's acceptance
+  checks run against the rebuild. Each failing check names a gap in the
+  spec, which a PR closes.
+
+*Why* keep boundary behavior: it is what a second implementation needs,
+and what an outside reviewer checks. Code shows how one implementation
+behaves, which is not the same as what was intended.
+
+*Why* acceptance checks carry the precision: a check runs, and a
+sentence does not. The spec states the rule a person can read, and the
+checks pin its cases. Together they are the rebuild kit.
+
+*Why* a rebuild eval: "rebuildable from the documents" is a claim until
+something rebuilds from them. Failing checks show where the spec is
+thin, section by section.
+
+Rejected alternatives:
+
+- **Keep compressing.** Rejected: it removes the boundary detail a
+  rebuild needs, to save a read that slugs already save.
+- **Keep every planning detail.** Rejected: internal steps drift from
+  the code, and plan-time text describes a state that no longer exists.
+- **The spec alone, with no checks, as the rebuild kit.** Rejected:
+  prose precise enough to pin every case is a second copy of the tests,
+  and nobody reads it.
+
+Tradeoffs accepted:
+
+- SPEC.md grows with each settled section.
+- Each acceptance check carries a citation, and each observable behavior
+  needs a check before its section is `complete`.
+- Rebuild evals spend tokens per package, so they run per release on a
+  sample, not per PR.

@@ -776,3 +776,24 @@ Enough when:
 - When a part stops making a difference, the measurement says so before
   the maintainer has to guess.
 - No part is graded by anything it can see while it works.
+
+## Rebuildable from the documents §req:rebuildable-from-docs
+
+The requirements and the spec are meant to say what the product does and
+why. Once code lands, the spec has been cut down to save reading, and it
+drifts from the code with nothing to notice. An agent then trusts the
+code over the spec, and a person cannot tell which one describes the
+intended product. A part cannot be rebuilt, ported to another stack, or
+handed to another builder from the documents.
+
+Enough when:
+
+- A person or agent can rebuild any part from the requirements, the spec
+  and the part's acceptance checks, and the rebuild passes those checks.
+- A change to what the product does changes the documents in the same
+  step, and a mismatch between documents and code is reported where it
+  happens, with its location.
+- Each requirement is met by some part of the spec, and each part of the
+  spec serves a requirement.
+- An edit to one part needs only the documents for that part and the
+  parts they name, however large the product grows.
