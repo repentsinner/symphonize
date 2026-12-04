@@ -710,3 +710,90 @@ Enough when:
   person before it lands on the trunk.
 - A day of unattended work leaves no stack of batch PRs waiting on each
   other for a person.
+
+## Parts that hold their shape §req:hardened-seams
+
+Symphonize does four jobs: the governance file conventions, shaping what
+to build (requirements, spec, roadmap), running the build loop, and
+advising how to build systems that stay easy to change. Only the
+conventions have a boundary that something checks. The other three lean
+on each other in ways nothing checks:
+
+- The build loop relies on roadmap rules that exist only in the
+  instructions for writing a roadmap. A change to how roadmaps are written
+  can break the loop, and no check notices until a live run misbehaves.
+- The build-practice advice exists only as copies pasted into the shaping
+  and building instructions. Nobody can adopt it without the whole
+  pipeline, though a project that never runs the pipeline needs it as
+  much.
+- Two parts change the same governance files, so a fault in either can
+  leave a document in a state its owner never wrote.
+- The copies for other agent runtimes are kept by hand, and they drifted
+  from the source twice in one week before a person noticed.
+
+Moving any part to its own repository (§req:reusable-extraction) today
+would carry these hidden dependencies with it, and they would surface as
+breakage in someone else's project. §req:modular-adoption
+
+Enough when:
+
+- A change inside one part needs no edit, rereading or retest of another
+  part, unless it changes what that part offers the others.
+- A PR that makes one part depend on another's internals fails CI, and
+  the failure names the part and the dependency.
+- An adopter can install any one part alone, including the build-practice
+  advice for a project that runs none of the pipeline, and it works with
+  no reference to a part they did not install.
+- Each governance file, and each field in it, has one part that writes it.
+- Every agent runtime symphonize supports receives each part with no copy
+  a person keeps in step by hand.
+- Moving a part to its own repository is a move of its files, with no
+  rewrite of what they say.
+- A different builder, such as another runtime's own goal loop or a
+  person, can take a spec section and land it, with no change to the
+  parts that shape the product or advise on practice.
+
+## Measured value §req:measured-value
+
+Symphonize adds steps to an agent's work: interviews, specs, plans,
+gates. Each step costs tokens, time and a person's attention, and pays
+off only if the result is better than the agent would produce alone.
+Nobody knows today whether it is, for which part, or by how much. Agent
+capability changes with each model release: a newer agent's own goal
+loop already does much of what the build loop does. A part that helped
+last quarter may now cost more than it returns, and nothing would show
+it.
+
+Enough when:
+
+- For each part, the maintainer can see how much better a fixed set of
+  projects turns out with it than without it, in features that work,
+  regressions, cost, time and the person's attention.
+- A project's later features are measured as well as the first, so a
+  part that claims to keep a codebase easy to change can show it.
+- The measurement runs again on each new model, and its results stay
+  comparable across releases.
+- When a part stops making a difference, the measurement says so before
+  the maintainer has to guess.
+- No part is graded by anything it can see while it works.
+
+## Rebuildable from the documents §req:rebuildable-from-docs
+
+The requirements and the spec are meant to say what the product does and
+why. Once code lands, the spec has been cut down to save reading, and it
+drifts from the code with nothing to notice. An agent then trusts the
+code over the spec, and a person cannot tell which one describes the
+intended product. A part cannot be rebuilt, ported to another stack, or
+handed to another builder from the documents.
+
+Enough when:
+
+- A person or agent can rebuild any part from the requirements, the spec
+  and the part's acceptance checks, and the rebuild passes those checks.
+- A change to what the product does changes the documents in the same
+  step, and a mismatch between documents and code is reported where it
+  happens, with its location.
+- Each requirement is met by some part of the spec, and each part of the
+  spec serves a requirement.
+- An edit to one part needs only the documents for that part and the
+  parts they name, however large the product grows.

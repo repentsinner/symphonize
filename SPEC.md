@@ -654,6 +654,10 @@ a feature ships. Status in two places drifts.
 ## Specs are written compressed §spec:write-compressed
 *Status: not started*
 
+Settling (§spec:spec-fidelity) replaces the compression contract. Here,
+written compressed means written without internal steps or transcribed
+external values, and with boundary behavior at full detail.
+
 `/compose:plan` tells the author that more detail before implementation
 means fewer ambiguities, and applies the spec-compression contract only
 once a section is `complete`. Sections are therefore written with an
@@ -1221,6 +1225,9 @@ Spending the agent spawns on prose is noise. §req:quality-attributes
 ## Architecture baseline §spec:architecture-baseline
 *Status: complete*
 
+Theory owns this section's behavior (§spec:theory): the adopter's record is
+`PRACTICES.md`, and `/theory:record` and `/theory:audit` write it.
+
 Every project the pipeline plans and builds meets eight architecture
 principles from its first commit: separate policy from mechanism, point
 dependencies at what changes least, make boundaries explicit and
@@ -1316,6 +1323,9 @@ Tradeoffs accepted:
 
 ## Debt paydown §spec:debt-paydown
 *Status: complete*
+
+Theory owns this section's behavior (§spec:theory): the adopter's record is
+`PRACTICES.md`, and `/theory:record` and `/theory:audit` write it.
 
 A brownfield codebase built through the pipeline accumulates debt
 unless the pipeline itself pays it down. The pipeline's users ask for
@@ -1673,6 +1683,9 @@ Tradeoffs accepted:
 ## Development principles §spec:development-principles
 *Status: not started*
 
+Theory owns these principles (§spec:theory): `/theory:baseline` carries
+their text in place of the fragment named below.
+
 Review gates keep catching the same agent habits: guards for cases nobody
 has seen, checks for conditions the system cannot decide, invented
 formats where a standard fits, re-derived copies of a tool's verdict, raw
@@ -1780,6 +1793,11 @@ Tradeoffs accepted:
 
 ## Quality baseline §spec:quality-baseline
 *Status: not started*
+
+Theory owns this section's behavior (§spec:theory): `/theory:baseline`
+carries the principles in place of the fragment named below, and the
+adopter's record is `PRACTICES.md`, which `/theory:record` and
+`/theory:audit` write.
 
 The architecture baseline holds a system's structure from its first
 commit (§spec:architecture-baseline). Nothing holds how the system
@@ -2308,6 +2326,9 @@ version line via the `{plugin}--v{version}` tag convention:
   product: `yolo`, which drives the full pipeline end to end
   (`/compose:plan` → `/compose:roadmap` → `/conduct:next`), and `feedback`,
   the meta command for reporting issues to the symphonize project itself.
+
+§spec:theory adds a fifth plugin, theory, with no dependencies, which
+compose and conduct declare.
 
 notation has no dependencies; compose and conduct each declare a plugin
 `dependencies` on notation; symphonize declares `dependencies` on compose
@@ -3123,3 +3144,455 @@ to report. Reported in #64.
 
 *Why*: a fix made in a feedback session skips the issue, the review, and
 the record that a problem existed.
+
+## Intent and execution §spec:document-ownership
+*Status: not started*
+
+The governance documents mix what the product does with how far its
+building has got. SPEC.md holds intent and a status line each builder
+updates, and ROADMAP.md, which compose writes, is a plan sized to one
+agent session. As agents plan and run longer work alone (`/goal` already
+does much of what `/conduct:orchestrate` does), that execution layer
+shrinks. Compose's documents must not depend on the builder that shrinks.
+Conduct also edits documents compose owns, and reads roadmap rules that
+exist only in compose's instructions. §req:hardened-seams
+
+The documents divide into intent, practice and execution, each with one
+writer, and notation's contract (§spec:notation-contract) defines them
+all:
+
+| Side | Files | Writer |
+| --- | --- | --- |
+| Intent | REQUIREMENTS.md; SPEC.md sections, their creation and their settling (§spec:spec-fidelity) | compose |
+| Practice | PRACTICES.md | theory (§spec:theory) |
+| Execution | ROADMAP.md; in-flight state such as `.symphonize-progress.local.md`; PRs | the builder (§spec:builder-contract) |
+
+Observable behavior:
+
+- SPEC.md states intent only. A section's state is computed:
+  `complete` when the trunk holds a passing acceptance check that cites
+  the section for each of its observable behaviors, `in progress` when an
+  open PR cites it, and `not started` otherwise. `/notation:lint` reports
+  each section's state.
+- A project whose acceptance checks do not yet cite sections keeps the
+  status line, and the builder writes it. governance-lint accepts either
+  form, and reports each section still on a status line.
+- ROADMAP.md is the builder's plan. The command that writes it moves
+  from compose to conduct, as `/conduct:roadmap`. A builder that plans a
+  section by itself writes no ROADMAP.md, as in direct spec delivery
+  (§spec:direct-spec-delivery).
+- Notation's contract defines the ROADMAP forms a builder reads (section,
+  workstream, dependency, blocked, `**Verify:**`) and the section states.
+  governance-lint checks the forms a document shows: each workstream
+  cites a `§spec:` section, each ROADMAP section carries a `**Verify:**`
+  block, and each dependency names a `§road:` workstream.
+- Each plugin declares the files and fields it writes. CI fails when two
+  plugins declare one, and the failure names both plugins and the field.
+- `/compose:plan` settles each `complete` section it finds unsettled
+  (§spec:spec-fidelity). No builder settles.
+
+*Why* the line falls between intent and execution: a SPEC section's
+observable behavior is what every builder consumes, whether conduct,
+`/goal`, another runtime or a person. Everything on the far side of that
+line can change with agent capability, and nothing on the near side has
+to change with it.
+
+*Why* the state is computed: a stored status line is a derived value
+beside its source (§spec:architecture-baseline, principle 6), and every
+builder would have to keep it true. The trunk and the open PRs already
+hold the facts.
+
+*Why* the roadmap moves to the builder: sizing work to one agent session
+is an execution concern, and the first to fall away as agents improve.
+Product judgement about slices lives in SPEC.md, as observable behavior
+per section.
+
+Rejected alternatives:
+
+- **Progress in a separate file the builder writes.** Rejected: it
+  stores again what the trunk and the PRs show.
+- **Conduct keeps status transitions in SPEC.md.** Rejected: it ties
+  compose's document to one builder's write rules.
+- **The roadmap stays with compose.** Rejected: compose would carry an
+  execution format that a capable builder discards.
+
+Tradeoffs accepted:
+
+- Computed state needs acceptance checks that cite sections. Projects
+  without them keep a status line until they add them.
+- `/compose:roadmap` users move to `/conduct:roadmap`, with no alias
+  before 1.0.
+- A completed section stays unsettled until `/compose:plan` next runs.
+
+## Builder contract §spec:builder-contract
+*Status: not started*
+
+Conduct is one way to land SPEC sections, and as agents improve it is
+the part most likely to shrink or go. Its mechanisms (worktrees, locks,
+loops, dispatch) are what the platform absorbs. Its policies are not:
+review gates before a PR, delivery a person can review in one sitting,
+and stopping when the trunk is red. Unless those policies live outside
+conduct, cutting conduct drops them. §req:hardened-seams
+§req:review-at-human-scale
+
+Notation's contract defines what any builder takes and returns:
+
+- **Input:** one or more SPEC sections, and the project's
+  `PRACTICES.md` when it exists.
+- **Output:** a PR that cites each section it lands, carries evidence
+  for each observable behavior, names the decisions left open, and passes
+  `/theory:check`.
+- **Policies:** the builder opens no PR while the trunk's CI is red,
+  except to repair it (§spec:red-trunk-stops-the-line); a person reviews
+  once per finished section (§spec:section-delivery); a change costly to
+  undo reaches a person before it lands.
+
+Observable behavior:
+
+- Conduct implements the contract. A second implementation, a short
+  skill that hands a SPEC section to the runtime's own goal loop, lands
+  the same section with no change to compose or theory.
+- The review gates move to theory: `/theory:check` runs the
+  simplification, security and code-review checks a builder calls before
+  opening a PR.
+- A benchmark run (§spec:measured-value) can use either builder.
+
+*Why* a contract, not a cut: the platform's loop improves on its own
+schedule. With the policies in the contract and the gates in theory,
+conduct can shrink to what the platform still lacks, one mechanism at a
+time, and each cut shows in the benchmark.
+
+Rejected alternatives:
+
+- **Remove conduct now and rely on `/goal`.** Rejected: the gates and
+  the delivery policies would go with it, and nothing would measure what
+  was lost.
+
+Tradeoffs accepted:
+
+- The gates add a theory dependency to every builder.
+
+## Theory plugin §spec:theory
+*Status: not started*
+
+The build-practice advice exists only as fragments pasted into compose
+and conduct (§spec:plugin-packaging), and its project record is a
+section inside SPEC.md that `/compose:plan` writes. A project that runs
+none of the pipeline cannot adopt it, and SPEC.md gains a second
+writer. §req:hardened-seams §req:modular-adoption
+
+Theory is a fifth plugin in the marketplace (§spec:governance-schema).
+It owns the architecture baseline (§spec:architecture-baseline), the
+quality baseline (§spec:quality-baseline), the development principles
+(§spec:development-principles), and the debt ledger they produce
+(§spec:debt-paydown). It depends on no other plugin.
+
+Observable behavior:
+
+- `/theory:baseline` carries the principles, each with its test and
+  default mechanism. Its description makes Claude load it when code is
+  written or reviewed, and it directs the agent to the project's record.
+- `/theory:record` agrees each principle's mechanism with the user, and
+  writes `PRACTICES.md` at the repository root: the mechanism and
+  enforcement of each principle, or "not applicable" with the reason, or
+  an accepted shortfall with its consequence and the user's agreement;
+  each checker, its CI step and its baseline path; and the recorded gaps,
+  each with its location and consequence, and marked when an attacker can
+  reach it. It adds one line to the project's agent instructions file
+  (`CLAUDE.md` or `AGENTS.md`) that names `PRACTICES.md` and
+  `/theory:baseline`.
+- `/theory:audit` finds baseline failures, security findings and
+  extraction candidates (§spec:package-extraction), updates the gaps in
+  `PRACTICES.md`, and reports the count of baseline entries and gaps
+  against the previous run.
+- `/theory:check` judges a diff against `PRACTICES.md` and reports each
+  failed test with the principle, file and line.
+- An adopter who installs theory alone runs `/theory:record`, then
+  `/theory:check` before each PR and `/theory:audit` from time to time.
+  No SPEC.md, ROADMAP.md or other plugin is needed.
+- In the pipeline, `/compose:plan` calls `/theory:record` when
+  `PRACTICES.md` is absent and `/theory:audit` on each run.
+  `/conduct:roadmap` reads the gaps to place preparatory workstreams
+  (§spec:preparatory-refactoring). The batch agent loads
+  `/theory:baseline`, and the gates in `/conduct:next` call
+  `/theory:check`. Compose and conduct read `PRACTICES.md`, never write
+  it, and carry none of theory's principle text.
+- Where another section names the adopter's `§spec:architecture` record,
+  the record is `PRACTICES.md`, and where it names `/compose:plan` writing
+  that record, `/theory:record` or `/theory:audit` writes it.
+
+*Why* a file of its own and not a SPEC.md section: a standalone adopter
+would otherwise carry compose's document and notation's grammar to hold
+theory's data, and SPEC.md would have two writers
+(§spec:document-ownership).
+
+*Why* `PRACTICES.md`: the file records how the project builds and what
+it owes, not the design of what it builds.
+
+*Why* the agent instructions line: an agent reads its instructions file
+on every session and finds no other file unprompted. Enforcement does
+not rest on the agent reading it. The checkers run in CI and
+`/theory:check` gates each PR.
+
+*Why* a skill call and not pasted text: a skill invoked by its
+`plugin:skill` name loads that skill's text into the conversation, and a
+plugin's `dependencies` installs theory with compose or conduct. The
+text then has one copy, versioned with theory.
+
+Rejected alternatives:
+
+- **The record in SPEC.md's `§spec:architecture`.** Rejected for the
+  reasons above.
+- **Theory inside the umbrella plugin.** Rejected: installing the
+  umbrella installs everything, so theory could not stand alone.
+- **Build-time copies sourced from theory.** Rejected: the copies stay,
+  and a standalone adopter still gets nothing.
+- **Compose and conduct read the record only.** Rejected: the batch
+  agent would lose the principles that have no per-project choice.
+
+Tradeoffs accepted:
+
+- Installing compose or conduct also installs theory.
+- An adopter's `§spec:architecture` section moves to `PRACTICES.md`, with
+  no migration path before 1.0.
+- The batch agent calls `/theory:baseline` itself. The docs do not
+  confirm that a subagent's `skills:` preload accepts a plugin-namespaced
+  name, so the protocol does not rely on it.
+
+## Checked seams between plugins §spec:checked-seams
+*Status: not started*
+
+Compose and conduct name each other's commands in about fifteen places,
+so a plugin installed alone points its user at commands they lack.
+Nothing fails when one plugin's text starts to rely on another's
+internals. §req:hardened-seams
+
+Observable behavior:
+
+- A plugin's skills, protocols, hooks and scripts name another plugin's
+  commands, files or paths only when the plugin declares it in
+  `dependencies`. CI fails a PR that adds any other reference, and the
+  failure names the plugin, the file, and the plugin it reached.
+- The umbrella plugin depends on every plugin and holds the pipeline:
+  which command follows which, and what each hands to the next.
+- Compose and conduct report outcomes as document state, such as "this
+  section fits one PR" or "this section has no workstream that reaches
+  the surface", and do not name the other's commands.
+- Notation holds example governance documents covering every form its
+  contract defines. CI lints them, and lints each governance-file example
+  a skill shows, so a format change that breaks a consumer's example
+  fails the PR.
+- Theory holds an example `PRACTICES.md`, and CI checks it against
+  theory's own format.
+- Text shared by several plugins is assembled only from a plugin they
+  all declare as a dependency, such as notation's governance-root
+  resolution.
+
+*Why* the dependency list is the boundary: it already decides what an
+install brings, so a reference outside it is a reference to something
+the adopter may lack.
+
+*Why* examples as the contract test: compose's and conduct's
+instructions are prose, and the documents they write and read are what
+can be checked. An example that stops passing shows the drift before a
+live run does.
+
+Rejected alternatives:
+
+- **Review alone holds the seams.** Rejected: the cross-references
+  accumulated under review. §req:hardened-seams
+- **Name the other plugin's command when it is installed.** Rejected: the
+  text still depends on the sibling's command names.
+
+Tradeoffs accepted:
+
+- A user of compose or conduct alone sees the next step as document
+  state, not a command name. The umbrella names the command.
+
+## Generated runtime packages §spec:generated-runtime-packages
+*Status: not started*
+
+The Codex copies of `/conduct:next` and the batch agent protocol are
+kept by hand under `codex-src/`, and they drifted from their sources
+twice in one week. §req:hardened-seams §spec:codex-support
+
+Observable behavior:
+
+- Each runtime package is generated from the Claude plugin source. No
+  runtime-specific copy of a skill or protocol is kept by hand.
+- A step that differs by runtime is marked in the source and scoped to
+  its runtime. The generator emits the step for that runtime only.
+- CI regenerates every runtime package and fails on any difference, and
+  on any generated file with no source.
+
+*Why* one source with scoped steps: a fix to the shared behavior lands
+once. A runtime difference is visible beside the behavior it changes,
+where a reviewer of either sees both.
+
+Rejected alternatives:
+
+- **A drift check between hand copies and sources**
+  (§road:codex-drift-check). Rejected: the check finds the drift; one
+  source removes it.
+
+Tradeoffs accepted:
+
+- The Claude sources carry runtime markers for the steps that differ.
+
+## Measured value §spec:measured-value
+*Status: not started*
+
+Nothing shows whether compose, theory or conduct makes an agent's work
+better than the agent alone, or by how much. Agent capability changes
+with each model release, so a part that paid for itself last quarter may
+cost more than it returns now, and only a measurement says when to cut
+it. §req:measured-value
+
+The test suite has four layers, each answering one question at its own
+cost:
+
+| Layer | Question | Runs | Grader |
+| --- | --- | --- | --- |
+| Contract tests | Is each part well-formed, and does each seam hold? | Every PR | governance-lint, the shell suites, the example documents, the seam checks (§spec:checked-seams) |
+| Command evals | Does each command do its job? | Each release, and each PR that changes the command | Checks against fixture repositories |
+| Ablation benchmark | Does each part make the result better? | Each release | A hidden acceptance suite per fixture |
+| Model reruns | Does it still? | Each new model | The ablation benchmark's graders |
+
+Observable behavior:
+
+- Command evals run each command against a fixture repository and grade
+  the result. Examples: `/theory:check` and `/theory:audit` against
+  repositories with seeded defects, scored on defects found and false
+  reports; `/compose:discover` against a brief with a buried requirement,
+  scored on whether it surfaces it; `/compose:plan` output, scored on
+  observable behavior and a *Why* per section.
+- The ablation benchmark gives one brief and one model to each
+  configuration: a bare agent with its runtime's goal loop; plus compose;
+  plus compose and theory; and the full pipeline. Each configuration
+  then receives two follow-up change requests to the same codebase.
+- Each run reports acceptance checks passed, regressions on the
+  follow-ups, tokens, wall time, the times a person was asked to decide,
+  and the PRs a person had to read. Each configuration runs five times or
+  more, and the report shows the spread.
+- The fixtures cover a greenfield brief, a brownfield repository with
+  known debt, an ambiguous request that hides a requirement, and a task
+  that invites a security flaw. Each fixture's acceptance suite is
+  written before any configuration runs on it, and no configuration sees
+  it.
+- A configuration runs in a sandbox that holds only the brief and an
+  empty repository, with network access only to package registries. The
+  grader copies the finished repository out and runs the acceptance
+  suite elsewhere, through the product's surface, so the suite is never
+  on a path the agent can reach.
+- Fixtures stay private, and each has paraphrased variants that rotate
+  between releases. A score that holds on old fixtures and drops on new
+  ones marks contamination.
+- Graders are deterministic where they can be: hidden tests, linters
+  and checkers. Prose is graded by a model against a rubric, calibrated
+  on runs a person graded.
+- Each release records the results beside the previous release's. When
+  a part's gain over the configuration without it falls within the
+  spread across two model releases, the report proposes cutting or
+  shrinking it.
+
+*Why* ablation: a part's value is the difference it makes, and only a
+run without it shows the difference. The seams (§spec:checked-seams,
+§spec:builder-contract) are what let a configuration leave one part out.
+
+*Why* follow-up change requests: theory claims later features cost about
+what early ones did. One task from a blank repository cannot show that.
+
+*Why* hidden acceptance suites: a configuration that sees its grader
+learns to pass it.
+
+Rejected alternatives:
+
+- **Run the benchmark on every PR.** Rejected: each run spends a model's
+  full build of several fixtures, many times over. Contract tests cover
+  each PR.
+- **A model judges the whole result.** Rejected: a judge's verdict
+  drifts with the judge's own model, and hidden tests do not.
+
+Tradeoffs accepted:
+
+- Each release spends tokens on the benchmark.
+- Four fixtures sample the space of projects. A part can help on
+  projects they don't cover, and the benchmark will not show it.
+
+## Spec fidelity §spec:spec-fidelity
+*Status: not started*
+
+Compression shrank each SPEC section once its code landed, so that people
+and agents could read the spec within their limits. It cut two kinds of
+detail: detail the code repeats, which drifts unless something checks it,
+and boundary behavior, such as edge cases and the project's own formats.
+Without the second, no one can rebuild a part from the governance
+documents, and nothing checks that the spec and the code still agree.
+§req:rebuildable-from-docs
+
+A reader of a large spec reads one section and the sections it cites,
+found by slug (§spec:heading-addressing), and a package's governance
+travels with the package (§spec:directory-scoped-governance). Size is a
+matter of navigation, so settling removes only what drifts.
+
+When a section's code lands, `/compose:plan` **settles** it:
+
+| Content | On settling |
+| --- | --- |
+| Intent and rationale: the *Why*, rejected alternatives, tradeoffs | Kept. Changed only when the decision changes. |
+| Boundary behavior: observable behavior, the project's own formats, error behavior, state machines, edge cases a user can reach | Kept at full detail. A format another body defines is cited, not copied. |
+| Internal steps: algorithms, module layout, pseudocode | Removed. Where a step was a decision, the decision and its reason stay. |
+| Plan-time text: sequencing, migration steps, open questions | Removed. Git holds it. |
+| An approved difference between the build and the plan | Written into the section in the PR that makes it. |
+
+Observable behavior:
+
+- A PR that changes observable behavior changes the section that states
+  it, in the same PR. A PR that changes a section's observable behavior
+  without code that implements it leaves the section `in progress`.
+- Each acceptance check cites the section whose behavior it checks.
+  `/notation:lint` reports each observable behavior of a `complete`
+  section that no check cites, and each check that cites a slug no
+  section carries.
+- `/notation:lint` reports each success criterion in REQUIREMENTS.md that
+  no SPEC section cites, and each SPEC section that cites no requirement.
+- A drift audit reads a section, the code that implements it and its
+  checks, and reports each contradiction with the section, file and
+  line. It runs in CI on the sections a PR changes, and on the whole
+  repository from `/theory:audit`.
+- The spec states each rule once, and the checks hold its examples.
+- A clean-room rebuild eval (§spec:measured-value) gives an agent the
+  governance documents for one section or package, and no code or
+  checks. It builds the part in a sandbox, and the part's acceptance
+  checks run against the rebuild. Each failing check names a gap in the
+  spec, which a PR closes.
+
+*Why* keep boundary behavior: it is what a second implementation needs,
+and what an outside reviewer checks. Code shows how one implementation
+behaves, which is not the same as what was intended.
+
+*Why* acceptance checks carry the precision: a check runs, and a
+sentence does not. The spec states the rule a person can read, and the
+checks pin its cases. Together they are the rebuild kit.
+
+*Why* a rebuild eval: "rebuildable from the documents" is a claim until
+something rebuilds from them. Failing checks show where the spec is
+thin, section by section.
+
+Rejected alternatives:
+
+- **Keep compressing.** Rejected: it removes the boundary detail a
+  rebuild needs, to save a read that slugs already save.
+- **Keep every planning detail.** Rejected: internal steps drift from
+  the code, and plan-time text describes a state that no longer exists.
+- **The spec alone, with no checks, as the rebuild kit.** Rejected:
+  prose precise enough to pin every case is a second copy of the tests,
+  and nobody reads it.
+
+Tradeoffs accepted:
+
+- SPEC.md grows with each settled section.
+- Each acceptance check carries a citation, and each observable behavior
+  needs a check before its section is `complete`.
+- Rebuild evals spend tokens per package, so they run per release on a
+  sample, not per PR.
