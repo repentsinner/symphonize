@@ -429,12 +429,19 @@ path.
 
    The worker's report is input to the next action, never this run's
    final message. When it returns, continue in the same turn without
-   waiting for the person: resolve every finding in the gate worktree,
-   commit, and spawn a fresh worker to re-review, until a worker reports
-   `FINDINGS: none`. After three rounds with findings, stop and report
-   the remaining findings as a blocker. When a worker returns no verdict
-   line or an error, spawn one replacement; a second failure in a row is
-   a blocker to report.
+   waiting for the person. Treat a report as failed when it has no
+   verdict line, names a range other than `"$gate_base"..HEAD`, or ends
+   in an error; spawn one replacement, and report a second failure in a
+   row as a blocker.
+
+   Judge each finding. Fix a real one in the gate worktree and commit.
+   A finding you judge a false positive goes to the open decisions of
+   the PR the batch lands in, with your reason, and to every later
+   worker as already judged, so it does not count against the gate.
+   Spawn a fresh worker to re-review after each fix. The gate is clean
+   when a worker reports no finding beyond those already judged. When
+   the third worker in a row still reports a real finding, stop and
+   report the remaining findings as a blocker.
 
    For a diff that is entirely non-executable text with no attack
    surface, a brief inline assessment suffices in place of the worker;
@@ -445,17 +452,17 @@ path.
    PR shows the batch on its own. When `/code-review` already runs forked
    in this session (its findings arrive as a task result), invoking the
    Skill counts as the worker, provided the invocation names the gate
-   worktree's absolute path and the `"$gate_base"..HEAD` range as its
-   target; a forked Skill otherwise reviews this session's working
-   directory. A forked gate runs in the background: wait for its result
-   without ending the turn (in Claude Code, `Yield`), and when it
-   arrives, continue in the same turn. Retry a failed result, and cap
-   the rounds, as in step 5.4. Judge each finding. Fix a real one in a
-   commit and review again in a fresh worker. Send
-   a finding you judge a false positive, or a matter of taste, to the
-   open decisions of the PR the batch lands in, with your reason and a
-   recommendation (§spec:section-delivery). Record the count of each in
-   the result. §spec:pre-pr-review-gates
+   worktree's absolute path, the `"$gate_base"..HEAD` range and the
+   verdict line as its target; a forked Skill otherwise reviews this
+   session's working directory. Discard a forked result that names
+   another target or has no verdict line, and spawn a worker as in step
+   5.4 in its place. A forked gate runs in the background: wait for its
+   result without ending the turn (in Claude Code, `Yield`), and when it
+   arrives, continue in the same turn. Judge, fix, re-review and stop as
+   in step 5.4. A matter of taste goes to the open decisions with the
+   false positives, each with your reason and a recommendation
+   (§spec:section-delivery). Record the count of each in the result.
+   §spec:pre-pr-review-gates
 6. **Re-run CI** (the command from `.github/workflows/ci.yml`) after the
    gates settle. Do not push until it passes; fix or report blockers.
    The section branch advances only on a green build, so its head stays

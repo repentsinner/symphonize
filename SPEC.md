@@ -2145,7 +2145,8 @@ Tradeoffs accepted:
 
 The batch agent dispatched by `/conduct:next` returns a pushed branch; the
 dispatch layer runs `/simplify` in the main session, runs `/security-review` and
-then `/code-review` in workers it spawns, and lands the batch
+then `/code-review` in workers (a forked Skill or a sub-agent it spawns), and
+lands the batch
 (§spec:section-delivery).
 Gates do not run inside the batch agent. The
 constraint is **turn survival**, not delegation capability: a *reporter* Skill —
