@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.25](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.24...conduct--v0.2.25) (2026-12-04)
+
+
+### Miscellaneous Chores
+
+* **conduct:** Synchronize symphonize-plugins versions
+
 ## [0.2.24](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.23...conduct--v0.2.24) (2026-12-03)
 
 
