@@ -2274,7 +2274,7 @@ in Phase 1 — duplicating design context in the roadmap wastes
 tokens and creates a second source of truth.
 
 ## Roadmap ranking §spec:roadmap-ranking
-*Status: not started*
+*Status: complete*
 
 ROADMAP.md's order is the queue a builder takes from: `/conduct:next`
 starts the first section it can start (§spec:vertical-first-batch-selection).

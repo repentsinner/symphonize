@@ -107,9 +107,45 @@ section. Include:
 - Citation of the issue number (e.g., "Reported in #42")
 
 If the bug belongs to an existing ROADMAP section, add it there.
-If no section fits, create a new section with a `## Title
-§spec:slug` heading — but only if the bug reveals a design gap
-that warrants a new spec section.
+If no section fits, create a new ROADMAP section with a `## Title
+§road:slug` heading — but only if the bug reveals a design gap
+that warrants a new spec section (below).
+
+The new entry goes where the ranking puts it:
+
+<!-- assembled:roadmap-ranking -->
+Every run that adds work to ROADMAP.md ranks the whole roadmap. Its
+order is the priority: `/conduct:next` builds the first section it can
+start, so the position a run leaves a section in decides when it is
+built (§spec:roadmap-ranking). ROADMAP.md records no rank, score or
+date.
+
+1. **Rank the sections.** Order them by these keys, each breaking ties
+   in the one before:
+   1. *Dependencies.* A section follows every section it depends on.
+      governance-lint fails a `Depends on` that names a workstream
+      listed below its dependent.
+   2. *Security.* A section that closes a security finding
+      `§spec:architecture` records as reachable gets its own section,
+      ahead of every feature section.
+   3. *Value.* Rank by the value REQUIREMENTS.md priorities give the
+      section's outcome.
+   4. *Unblocking.* Rank by how much later work the section unblocks.
+
+   Ties keep their existing order, so a run that changes nothing moves
+   nothing. Within a section, workstreams keep build-dependency order
+   with the surface workstream last.
+2. **Sweep the queue.** Read each queued workstream against the spec as
+   it now stands. Retarget, merge or remove a workstream the change
+   makes obsolete or wrong.
+3. **List the changes in the PR body.**
+   - Each reorder, retarget and removal, with its reason.
+   - Each section newer work outranks, with one line on why and a
+     recommendation to keep, promote or cut it.
+
+   Cutting accepted work waits for the person. An unattended run keeps
+   the section and lists it.
+<!-- /assembled:roadmap-ranking -->
 
 ### Bug revealing design gap → SPEC section
 
@@ -122,7 +158,9 @@ section:
 - Description of the corrected behavior
 - Rationale explaining why the current spec is incomplete
 
-Also draft a ROADMAP workstream under this new section.
+Also draft a ROADMAP workstream for this new section, in a ROADMAP
+section placed and listed by the ranking under "Bug → ROADMAP
+workstream".
 
 ### Feature → REQUIREMENTS section
 
@@ -186,12 +224,14 @@ proceeding.
    - Feature → `docs(requirements): triage #N — short description`
    - Feedback/out-of-scope → no commit (comment only)
 
-4. Push and open a PR. The PR body cites the source issue:
+4. Push and open a PR. The PR body cites the source issue and,
+   for a ROADMAP change, carries the ranking list from Phase 3:
 
    ```bash
    gh pr create \
      --title "commit message" \
-     --body "Triage of #N. classification summary"
+     --body-file pr-body.md   # Triage of #N, the classification
+                              # summary, and any ranking list
    ```
 
    For feedback/out-of-scope classifications, skip the PR — there

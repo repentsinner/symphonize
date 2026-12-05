@@ -28,6 +28,10 @@ every consumer, and CI fails when a committed copy drifts.
   project meets from its first commit, each with a test and a default
   mechanism (SPEC §spec:architecture-baseline). Consumed
   by `compose` (`plan`, `review`) and `conduct` (`protocols/batch-agent.md`).
+- **roadmap-ranking.md** — how a run that adds work ranks the whole
+  roadmap, sweeps the queue and lists its changes in the PR body
+  (SPEC §spec:roadmap-ranking). Consumed by `compose` (`roadmap`,
+  `triage`).
 
 Mood is deliberately *not* in `prose-style.md`. SPEC.md is declarative,
 ROADMAP.md imperative, REQUIREMENTS.md the user's language — that is the one

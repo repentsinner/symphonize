@@ -1,27 +1,5 @@
 # symphonize — Roadmap
 
-## Ranked roadmap §road:roadmap-ranking
-
-### Fail lint on a dependency listed below its dependent §road:dependency-order-lint
-
-Add the dependency-order check to `plugins/notation/scripts/governance-lint.sh`,
-with tests in `governance-lint.test.sh`. §spec:roadmap-ranking
-
-### Rank the whole roadmap on every write §road:rank-on-write
-
-Replace the tail rule in `plugins/compose/skills/roadmap/SKILL.md` with
-the ranking, the queue sweep and the outranked-section list, and apply
-them in `plugins/compose/skills/triage/SKILL.md` when it adds a
-workstream. Depends on §road:dependency-order-lint. §spec:roadmap-ranking
-
-**Verify:** Move a section above one it depends on and run
-`/notation:lint`; it fails and names both workstreams. Run
-`/compose:roadmap` on a spec section whose value outranks queued work and
-that obsoletes one queued workstream: the new section lands above the
-lower-value sections, the obsolete workstream is retargeted or removed,
-and the PR body lists the reorder, the change and each outranked section
-with a keep, promote or cut recommendation. Governance-lint passes.
-
 ## Generated runtime packages §road:generated-runtime-packages
 
 ### Mark runtime-specific steps in the Claude sources §road:runtime-markers
