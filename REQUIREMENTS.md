@@ -797,3 +797,29 @@ Enough when:
   spec serves a requirement.
 - An edit to one part needs only the documents for that part and the
   parts they name, however large the product grows.
+
+## Work in value order §req:value-ordered-work
+
+**As the person steering a project,** I want the work queue ordered by
+what each piece of work is worth now, so that the next thing built is the
+most valuable thing that can start.
+
+The queue grows as understanding grows. New work that joins the end of a
+long queue waits behind older work, and some of that older work is what
+the new understanding made obsolete or wrong. An agent that takes the
+first item builds it anyway, and the person finds out when the PR
+arrives. Work that newer work keeps outranking sinks, and nobody ever
+decides to drop it.
+
+Enough when:
+
+- The next work an agent starts is the most valuable work whose
+  prerequisites are done, by the priorities in the project's
+  requirements.
+- Adding work leaves the governance documents agreeing with each other:
+  queued work that the change makes obsolete or wrong is retargeted,
+  merged or removed in the same review.
+- Queued work that newer work outranks reaches the person as a choice to
+  keep, promote or drop it, with a recommendation.
+- The person sees every reorder and removal, with its reason, in the
+  review that makes it.
