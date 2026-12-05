@@ -3436,8 +3436,7 @@ where a reviewer of either sees both.
 
 Rejected alternatives:
 
-- **A drift check between hand copies and sources**
-  (§road:codex-drift-check). Rejected: the check finds the drift; one
+- **A drift check between hand copies and sources.** Rejected: the check finds the drift; one
   source removes it.
 
 Tradeoffs accepted:
