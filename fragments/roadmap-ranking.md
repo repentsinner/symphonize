@@ -10,7 +10,8 @@ date.
       governance-lint fails a `Depends on` that names a workstream
       listed below its dependent.
    2. *Security.* A section that closes a security finding
-      `§spec:architecture` records as reachable comes first.
+      `§spec:architecture` records as reachable gets its own section,
+      ahead of every feature section.
    3. *Value.* Rank by the value REQUIREMENTS.md priorities give the
       section's outcome.
    4. *Unblocking.* Rank by how much later work the section unblocks.

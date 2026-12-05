@@ -116,9 +116,8 @@ Rules:
 
 - Derive from SPEC.md. Every roadmap item traces to a spec gap.
 - Un-numbered `##` sections in rank order, each carrying a
-  `§road:slug` suffix (title then slug). A section's position is its
-  priority, and every run that adds work ranks the whole roadmap
-  (Phase 3, Ranking). The roadmap records no rank, score or date.
+  `§road:slug` suffix (title then slug), ranked as Phase 3, Ranking
+  describes.
 - When a section or workstream completes, delete it from the roadmap.
   Conventional commit messages feed release-please, which records the
   history in CHANGELOG.md. The roadmap does not duplicate that record.
@@ -247,9 +246,7 @@ backpressure proportional to the gap.
 
    This is acceptance-before-exploration applied at the workstream
    level: define what "working" looks like before building it.
-9. **Rank the whole roadmap** by the rules under Ranking below. A
-   security finding `§spec:architecture` records as reachable gets its
-   own section.
+9. **Rank the whole roadmap** by the rules under Ranking below.
 
 ### Ranking
 
@@ -266,7 +263,8 @@ date.
       governance-lint fails a `Depends on` that names a workstream
       listed below its dependent.
    2. *Security.* A section that closes a security finding
-      `§spec:architecture` records as reachable comes first.
+      `§spec:architecture` records as reachable gets its own section,
+      ahead of every feature section.
    3. *Value.* Rank by the value REQUIREMENTS.md priorities give the
       section's outcome.
    4. *Unblocking.* Rank by how much later work the section unblocks.
@@ -330,8 +328,7 @@ the surface. §spec:preparatory-refactoring
     or `in progress` should have at least one workstream. Flag
     orphans in either direction.
 12. Commit updated ROADMAP.md (at the governance root) to a branch,
-    push, and open a PR whose body carries the Ranking list of reorders,
-    retargets, removals and outranked sections. Review with the user
-    before merging.
+    push, and open a PR whose body carries the Ranking list. Review
+    with the user before merging.
 
 The task goals from the user are: $1

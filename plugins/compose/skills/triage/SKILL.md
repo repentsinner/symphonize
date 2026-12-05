@@ -111,8 +111,7 @@ If no section fits, create a new ROADMAP section with a `## Title
 §road:slug` heading — but only if the bug reveals a design gap
 that warrants a new spec section (below).
 
-Adding a workstream ranks the whole roadmap; the new entry goes
-where the ranking puts it, not at the tail:
+The new entry goes where the ranking puts it:
 
 <!-- assembled:roadmap-ranking -->
 Every run that adds work to ROADMAP.md ranks the whole roadmap. Its
@@ -127,7 +126,8 @@ date.
       governance-lint fails a `Depends on` that names a workstream
       listed below its dependent.
    2. *Security.* A section that closes a security finding
-      `§spec:architecture` records as reachable comes first.
+      `§spec:architecture` records as reachable gets its own section,
+      ahead of every feature section.
    3. *Value.* Rank by the value REQUIREMENTS.md priorities give the
       section's outcome.
    4. *Unblocking.* Rank by how much later work the section unblocks.
