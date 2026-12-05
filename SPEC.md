@@ -3010,10 +3010,10 @@ now the *primary* delivery path, exercised every batch.
 - **Delivered branches use the conventional name.** A batch branch follows
   `<type>/<scope>-<slug>` and a section branch `<type>/<section-slug>`, never the
   `worktree-agent-<id>` name the isolation harness assigns to the worktree.
-- **Delivered types are derived.** The `<type>` of a batch branch, a section
-  branch, and a PR title is the highest-impact type among the commits it
-  carries, in the one order `/conduct:next` defines; no step hardcodes it. A
-  fix-only batch delivers a `fix/` branch and a `fix:` title, so the squash
+- **Delivered types are derived.** A batch branch and a PR title take the
+  highest-impact type among the commits they carry, in the one order
+  `/conduct:next` defines, and a section branch takes its first batch's type.
+  A fix-only batch delivers a `fix/` branch and a `fix:` title, so the squash
   subject cuts a patch release (§spec:release-automation-options).
 
 ### Why recovery from commits, not resume
