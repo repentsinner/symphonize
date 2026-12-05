@@ -1,5 +1,35 @@
 # symphonize — Roadmap
 
+## Reporter gates keep the loop running §road:gate-workers
+
+### Run each reporter gate in a worker §road:reporter-gate-workers
+
+Run `/security-review` and `/code-review` in steps 5.4 and 5.5 of
+`plugins/conduct/skills/next/SKILL.md` as workers whose findings return
+as a result, and correct the turn-survival rationale in
+`plugins/conduct/protocols/batch-agent.md`. §spec:pre-pr-review-gates
+§spec:batch-agent-leaf
+
+**Verify:** Run `/conduct:next` interactively on a batch with executable
+code. After the security gate reports, the run goes on to the code-review
+gate, CI and the section PR without a prompt from the person. The
+security findings appear in the run's output and the section PR's batch
+record. Governance-lint passes.
+
+## Safety in the roadmap ranking §road:ranking-safety-key
+
+### Rank named safety hazards with security findings §road:safety-ranking-key
+
+Add safety hazards REQUIREMENTS.md names to the first ranking key in
+`fragments/roadmap-ranking.md`, and re-assemble its consumers.
+§spec:roadmap-ranking
+
+**Verify:** In a project whose REQUIREMENTS.md names a way the product can
+hurt someone, run `/compose:roadmap` on a spec section that addresses it
+and has less value than queued feature work: the section lands above the
+feature sections, and the PR body lists the reorder with its reason.
+Governance-lint passes.
+
 ## Generated runtime packages §road:generated-runtime-packages
 
 ### Mark runtime-specific steps in the Claude sources §road:runtime-markers
