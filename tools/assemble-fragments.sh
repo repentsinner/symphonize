@@ -39,6 +39,8 @@ CONSUMERS=(
   "prose-style|plugins/compose/skills/discover/SKILL.md"
   "prose-style|plugins/compose/skills/plan/SKILL.md"
   "prose-style|plugins/compose/skills/roadmap/SKILL.md"
+  "roadmap-ranking|plugins/compose/skills/roadmap/SKILL.md"
+  "roadmap-ranking|plugins/compose/skills/triage/SKILL.md"
   "spec-compression|plugins/compose/skills/plan/SKILL.md"
   "spec-compression|plugins/conduct/skills/clean/SKILL.md"
   "spec-compression|plugins/conduct/protocols/batch-agent.md"

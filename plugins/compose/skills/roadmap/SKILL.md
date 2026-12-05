@@ -115,10 +115,10 @@ The roadmap is a work queue, not a history log. It should stay small.
 Rules:
 
 - Derive from SPEC.md. Every roadmap item traces to a spec gap.
-- Un-numbered `##` sections in build-dependency order, each carrying a
-  `§road:slug` suffix (title then slug). Earlier sections validate
-  assumptions that later sections depend on.
-- New work enters at the tail. Completed work leaves from the head.
+- Un-numbered `##` sections in rank order, each carrying a
+  `§road:slug` suffix (title then slug). A section's position is its
+  priority, and every run that adds work ranks the whole roadmap
+  (Phase 3, Ranking). The roadmap records no rank, score or date.
 - When a section or workstream completes, delete it from the roadmap.
   Conventional commit messages feed release-please, which records the
   history in CHANGELOG.md. The roadmap does not duplicate that record.
@@ -199,7 +199,8 @@ backpressure proportional to the gap.
 ## Phase 3: Slice into workstreams
 
 6. **Slice vertically.** Write workstream entries in ROADMAP.md
-   under the appropriate section (or create a new section). Each
+   under the appropriate section, or create a new section and place
+   it where Ranking puts it. Each
    section represents one vertical slice through the architecture
    — from internal logic up to the user-facing surface identified
    in step 5. Follow build-dependency order within each section:
@@ -246,10 +247,44 @@ backpressure proportional to the gap.
 
    This is acceptance-before-exploration applied at the workstream
    level: define what "working" looks like before building it.
-9. Prioritize by: safety/alarm implications first, then
-   user-visible features, then internal quality. A security finding
-   `§spec:architecture` records as reachable by an attacker gets its
-   own section ahead of every feature section.
+9. **Rank the whole roadmap** by the rules under Ranking below. A
+   security finding `§spec:architecture` records as reachable gets its
+   own section.
+
+### Ranking
+
+<!-- assembled:roadmap-ranking -->
+Every run that adds work to ROADMAP.md ranks the whole roadmap. Its
+order is the priority: `/conduct:next` builds the first section it can
+start, so the position a run leaves a section in decides when it is
+built (§spec:roadmap-ranking). ROADMAP.md records no rank, score or
+date.
+
+1. **Rank the sections.** Order them by these keys, each breaking ties
+   in the one before:
+   1. *Dependencies.* A section follows every section it depends on.
+      governance-lint fails a `Depends on` that names a workstream
+      listed below its dependent.
+   2. *Security.* A section that closes a security finding
+      `§spec:architecture` records as reachable comes first.
+   3. *Value.* Rank by the value REQUIREMENTS.md priorities give the
+      section's outcome.
+   4. *Unblocking.* Rank by how much later work the section unblocks.
+
+   Ties keep their existing order, so a run that changes nothing moves
+   nothing. Within a section, workstreams keep build-dependency order
+   with the surface workstream last.
+2. **Sweep the queue.** Read each queued workstream against the spec as
+   it now stands. Retarget, merge or remove a workstream the change
+   makes obsolete or wrong.
+3. **List the changes in the PR body.**
+   - Each reorder, retarget and removal, with its reason.
+   - Each section newer work outranks, with one line on why and a
+     recommendation to keep, promote or cut it.
+
+   Cutting accepted work waits for the person. An unattended run keeps
+   the section and lists it.
+<!-- /assembled:roadmap-ranking -->
 
 ### Preparatory refactoring
 
@@ -283,18 +318,20 @@ the surface. §spec:preparatory-refactoring
 
 ## Phase 4: Review and deliver
 
-9. **Review for vertical completeness.** Apply the walking
-   skeleton test to each section: can a reviewer merge this
-   section's PR and exercise the feature end-to-end from the
-   product's UI/API/CLI? If not, the section is a horizontal
-   slice missing its integration point. Fix it now — the
-   orchestration system will not compensate for an incomplete
-   decomposition.
-10. **Cross-check traceability.** Every workstream should cite a
+10. **Review for vertical completeness.** Apply the walking
+    skeleton test to each section: can a reviewer merge this
+    section's PR and exercise the feature end-to-end from the
+    product's UI/API/CLI? If not, the section is a horizontal
+    slice missing its integration point. Fix it now — the
+    orchestration system will not compensate for an incomplete
+    decomposition.
+11. **Cross-check traceability.** Every workstream should cite a
     `§spec:` target. Every spec section with status `not started`
     or `in progress` should have at least one workstream. Flag
     orphans in either direction.
-11. Commit updated ROADMAP.md (at the governance root) to a branch,
-    push, and open a PR. Review with the user before merging.
+12. Commit updated ROADMAP.md (at the governance root) to a branch,
+    push, and open a PR whose body carries the Ranking list of reorders,
+    retargets, removals and outranked sections. Review with the user
+    before merging.
 
 The task goals from the user are: $1
