@@ -1140,7 +1140,9 @@ as a result: a reporter Skill invoked inline ends the turn that invoked it,
 in the batch agent or in the main session (§spec:batch-agent-leaf). A gate
 Skill's output format shapes the worker's report, and the dispatch layer goes
 on to fix findings and land the batch in the same turn. A batch shall not
-land with known security findings. A `/code-review` finding the dispatch layer
+land with known security findings; one the dispatch layer judges a false
+positive goes to the PR's open decisions with the reason, and later
+review rounds treat it as judged. A `/code-review` finding the dispatch layer
 judges real is fixed before the batch lands; one it judges a false positive or
 a matter of taste goes to the open decisions of the PR the batch lands in,
 with the reason.
