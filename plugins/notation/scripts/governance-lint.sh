@@ -321,6 +321,10 @@ fi
 # one; the h1 title is exempt. The namespace is flat and unique, every
 # reference resolves to exactly one definition, and positional addressing is
 # rejected. Code spans and fenced blocks are exempt.
+#
+# ROADMAP.md's order is the builder's queue, so a "Depends on" clause that
+# names a workstream listed below its dependent is an error
+# (§spec:roadmap-ranking). A target absent from the file has landed.
 section "Heading addressing grammar"
 parser_files=()
 for govfile in "${govfiles[@]:-}"; do
@@ -511,6 +515,85 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
         flush_readme_section()
       }
 
+      function heading_road_slug(text, slug) {
+        if (!match(text, /§road:[a-z0-9-]+/)) return ""
+        slug = substr(text, RSTART, RLENGTH)
+        sub(/^§road:/, "", slug)
+        return slug
+      }
+
+      # A "Depends on" clause can wrap, so each heading block is joined into
+      # one string; offsets map a match back to the line it starts on.
+      function check_dependency_block(file, dependent, dependent_line,    body, rest, base, start, clause, line, j, target, key) {
+        if (dependent == "" || block_lines == 0) return
+        body = ""
+        for (j = 1; j <= block_lines; j++) {
+          block_offset[j] = length(body) + 1
+          body = body block_text[j] " "
+        }
+        rest = body
+        base = 0
+        while (match(rest, /[Dd]epends[[:space:]]+on[[:space:]]/)) {
+          start = base + RSTART
+          clause = substr(rest, RSTART + RLENGTH)
+          base += RSTART + RLENGTH - 1
+          rest = clause
+          if (match(clause, /\./)) clause = substr(clause, 1, RSTART - 1)
+          line = block_line[1]
+          for (j = 1; j <= block_lines; j++) {
+            if (block_offset[j] <= start) line = block_line[j]
+          }
+          while (match(clause, /§road:[a-z0-9-]+/)) {
+            target = substr(clause, RSTART, RLENGTH)
+            key = target
+            sub(/^§road:/, "", key)
+            if (((file, key) in road_line) && road_line[file, key] > dependent_line) {
+              emit_finding("error", file, line,
+                "Dependency order: §road:" dependent " depends on " target ", which is listed below it — move " target " above §road:" dependent)
+            }
+            clause = substr(clause, RSTART + RLENGTH)
+          }
+        }
+      }
+
+      function pass_dependency_order(file,    i, text, in_fence, slug, dependent, dependent_line) {
+        in_fence = 0
+        for (i = 1; i <= document_line_count[file]; i++) {
+          text = document_lines[file, i]
+          if (text ~ /^```/) {
+            in_fence = !in_fence
+            continue
+          }
+          if (in_fence || text !~ /^##+ /) continue
+          slug = heading_road_slug(text)
+          if (slug != "" && !((file, slug) in road_line)) road_line[file, slug] = i
+        }
+
+        in_fence = 0
+        dependent = ""
+        dependent_line = 0
+        block_lines = 0
+        for (i = 1; i <= document_line_count[file]; i++) {
+          text = document_lines[file, i]
+          if (text ~ /^```/) {
+            in_fence = !in_fence
+            continue
+          }
+          if (in_fence) continue
+          if (text ~ /^#+ /) {
+            check_dependency_block(file, dependent, dependent_line)
+            dependent = heading_road_slug(text)
+            dependent_line = i
+            block_lines = 0
+            continue
+          }
+          block_lines++
+          block_text[block_lines] = strip_code_spans(text)
+          block_line[block_lines] = i
+        }
+        check_dependency_block(file, dependent, dependent_line)
+      }
+
       function sort_definitions(    i, j, key, tmp) {
         sorted_definition_count = 0
         for (key in definitions) sorted_definition_keys[++sorted_definition_count] = key
@@ -562,6 +645,7 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
         for (i = 1; i <= file_total; i++) {
           file = files[i]
           if (prefix_for(file) != "") pass_two(file)
+          if (prefix_for(file) == "road") pass_dependency_order(file)
         }
 
         for (i = 1; i <= file_total; i++) {
