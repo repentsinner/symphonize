@@ -430,15 +430,19 @@ path.
    **The gate loop**, for this gate and step 5.5. A worker's report is
    input to the next action, never this run's final message: when it
    arrives, continue in the same turn without waiting for the person.
-   - A report with no verdict line, another range, or an error has
-     failed. Spawn one replacement; a second failure in a row is a
-     blocker to report. A failed report is not a round.
-   - Judge each finding. Fix a real one in the gate worktree and commit.
-     Send a false positive or a matter of taste to the open decisions of
-     the PR the batch lands in, with your reason and a recommendation
-     (§spec:section-delivery), and add it to the judged findings.
-   - When the round fixed something, spawn a fresh worker for the next
-     round. When it fixed nothing, the gate is settled.
+   - A report with no verdict line, an error, or a reviewed range whose
+     ends resolve (`git rev-parse`) to other commits than the gate
+     range's has failed. Spawn one replacement, always a sub-agent as
+     above; a second failure in a row is a blocker to report. A failed
+     report is not a round.
+   - Judge each finding. Fix a real one in the gate worktree and commit;
+     a real finding you cannot fix is a blocker to report. Send a false
+     positive to the open decisions of the PR the batch lands in, with
+     your reason and a recommendation (§spec:section-delivery), and add
+     it to the judged findings. In the code-review gate only, a matter
+     of taste goes the same way.
+   - When the round reported a real finding, spawn a fresh worker for
+     the next round. When it reported none, the gate is settled.
    - Run at most three rounds. When the third still reports a real
      finding, stop and report the remaining findings as a blocker.
 

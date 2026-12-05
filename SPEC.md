@@ -1142,17 +1142,18 @@ Skill's output format shapes the worker's report, and the dispatch layer goes
 on to fix findings and land the batch in the same turn. A batch shall not
 land with an unresolved security finding: each is fixed, or judged a false
 positive and sent to the PR's open decisions with the reason and a
-recommendation. A gate runs at most three review rounds. A `/code-review` finding the dispatch layer
-judges real is fixed before the batch lands; one it judges a false positive or
-a matter of taste goes to the open decisions of the PR the batch lands in,
-with the reason.
+recommendation. A gate runs at most three review rounds, and a real finding
+left after the third blocks the batch. A `/code-review` finding the dispatch
+layer judges real is fixed before the batch lands; one it judges a false
+positive or a matter of taste goes to the open decisions of the PR the batch
+lands in, with the reason and a recommendation.
 
 **Why security is mandatory:** vulnerabilities in merged code are
 expensive to remediate and may ship before review. A local
 `/security-review` pass costs seconds and catches common issues
 mechanically. A finding the dispatch layer judges a false positive does not
 block the batch, because a reviewer that cannot be overruled stops an
-unattended loop on its own mistakes; the judgement goes to the person in the
+unattended loop on its own mistakes. The judgement goes to the person in the
 PR's open decisions, where the riskiest call stays visible.
 
 **Why code review is mandatory:** no person reads a batch on its own, so an
@@ -1603,8 +1604,9 @@ Observable behavior:
   the batch (§spec:batch-delivery).
 - A `/security-review` or `/code-review` finding the dispatch layer judges
   real is fixed before the section branch advances. A finding it judges a
-  false positive or a matter of taste goes into the section PR's open
-  decisions, with the reason and a recommendation.
+  false positive, or a `/code-review` finding it judges a matter of taste,
+  goes into the section PR's open decisions, with the reason and a
+  recommendation.
 - After each batch, the dispatch layer rewrites the section PR body: the
   workstreams landed, each batch's gate results, the debt line
   (§spec:debt-reporting), and one list of open decisions, each with a
@@ -2162,8 +2164,8 @@ any later phase (fix-up, delivery) silently never runs (the #165/#171 stall). An
 The main session is not immune: a reporter Skill invoked inline there ends the
 orchestrator's turn the same way, and an interactive session then waits for the
 person (observed in `/conduct:next`, 2026-12). So each reporter gate runs in a
-worker, a forked Skill or a sub-agent that invokes it, and its findings return to
-the dispatch layer as a result. A turn that ends inside the worker is its normal
+worker, a sub-agent that invokes it (or, for `/code-review`, a forked Skill given
+the same target), and its findings return to the dispatch layer as a result. A turn that ends inside the worker is its normal
 completion, and the dispatch layer carries on.
 
 The batch agent is a fan-out *leaf* by design, not by incapacity: it executes its
