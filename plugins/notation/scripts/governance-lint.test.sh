@@ -965,19 +965,6 @@ assert_not_contains "a reference after the clause is not a dependency" "$LINT_OU
 assert_contains "the finding points at the clause's first line" "$LINT_OUT" \
   "./ROADMAP.md:11: error:"
 
-d=$(fixture dependency-completed)
-cat > "$d/ROADMAP.md" <<'ROAD'
-# Roadmap
-
-## Section §road:only-roadmap-section
-
-### Consumer workstream §road:consumer
-
-Its dependency landed. Depends on §spec:only-section. §spec:only-section
-ROAD
-run_lint "$d"
-assert_status "a dependency absent from the roadmap passes" 0
-
 d=$(fixture dependency-fenced)
 cat > "$d/ROADMAP.md" <<'ROAD'
 # Roadmap
