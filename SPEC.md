@@ -1129,7 +1129,7 @@ Checking out main and fast-forwarding before governance doc
 updates ensures tests run against the shipped state.
 
 ## Pre-PR review gates §spec:pre-pr-review-gates
-*Status: in progress*
+*Status: complete*
 
 The dispatch layer (`plugins/conduct/skills/next/SKILL.md`) runs review gates
 against the batch's diff, after the `/simplify` gate and before the batch
@@ -2177,13 +2177,12 @@ orchestrator of work, review, and delivery, not a thin selector.
   and verifies its workstreams sequentially in its own turn, spawning no
   sub-agents. Its completion signal is a pushed branch and a status report, not a
   PR.
-- **Review gates run at the dispatch layer as Skills.** After the batch agent
-  returns, the dispatch layer runs `/simplify`, `/security-review` and
-  `/code-review` as Skills.
-  The main session has a session loop, so a Skill returns control rather than
-  ending the turn, and the Skills run at full fidelity — `/simplify`'s own
-  parallel review agents fan out. The reviewers are cold: they did not write the
-  code, the property a gate exists to provide.
+- **Review gates run at the dispatch layer.** After the batch agent returns, the
+  dispatch layer runs `/simplify` as a Skill, and `/security-review` and
+  `/code-review` each in a worker whose findings return as a result. The Skills
+  run at full fidelity — `/simplify`'s own parallel review agents fan out. The
+  reviewers are cold: they did not write the code, the property a gate exists to
+  provide.
 - **Review and delivery never touch the user's main checkout.** The dispatch layer
   runs the gates and applies fixes against the batch's branch in an isolated
   worktree, preserving worktree-only execution.
