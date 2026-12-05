@@ -2164,8 +2164,9 @@ any later phase (fix-up, delivery) silently never runs (the #165/#171 stall). An
 The main session is not immune: a reporter Skill invoked inline there ends the
 orchestrator's turn the same way, and an interactive session then waits for the
 person (observed in `/conduct:next`, 2026-12). So each reporter gate runs in a
-worker, a sub-agent that invokes it (or, for `/code-review`, a forked Skill given
-the same target), and its findings return to the dispatch layer as a result. A turn that ends inside the worker is its normal
+worker, a sub-agent that invokes it (or, for `/code-review`, a forked
+Skill given the same target), and its findings return to the dispatch layer
+as a result. A turn that ends inside the worker is its normal
 completion, and the dispatch layer carries on.
 
 The batch agent is a fan-out *leaf* by design, not by incapacity: it executes its

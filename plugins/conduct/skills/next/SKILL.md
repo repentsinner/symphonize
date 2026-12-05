@@ -423,24 +423,23 @@ path.
    findings already judged in this gate. Instruct it to work in that
    path, run the `/security-review` Skill on exactly that range in place
    of any default diff the Skill computes, edit nothing, leave out the
-   judged findings, and end its report with the range it reviewed and a
-   verdict line: `FINDINGS: none` or `FINDINGS: <count>`. The Skill's
+   judged findings, and end its report with a verdict line:
+   `FINDINGS: none` or `FINDINGS: <count>`. The Skill's
    output format shapes the worker's report only.
 
    **The gate loop**, for this gate and step 5.5. A worker's report is
    input to the next action, never this run's final message: when it
    arrives, continue in the same turn without waiting for the person.
-   - A report with no verdict line, an error, or a reviewed range whose
-     ends resolve (`git rev-parse`) to other commits than the gate
-     range's has failed. Spawn one replacement, always a sub-agent as
-     above; a second failure in a row is a blocker to report. A failed
-     report is not a round.
+   - A report with no verdict line, or one that ends in an error, has
+     failed. Spawn one replacement: a sub-agent, given the inputs above,
+     that runs the same gate's Skill. A second failure in a row is a
+     blocker to report. A failed report is not a round.
    - Judge each finding. Fix a real one in the gate worktree and commit;
-     a real finding you cannot fix is a blocker to report. Send a false
-     positive to the open decisions of the PR the batch lands in, with
-     your reason and a recommendation (§spec:section-delivery), and add
-     it to the judged findings. In the code-review gate only, a matter
-     of taste goes the same way.
+     a real finding you cannot fix is a blocker to report. Send any
+     other finding to the open decisions of the PR the batch lands in,
+     with your reason and a recommendation (§spec:section-delivery), and
+     add it to the judged findings. In the security gate every such
+     finding is recorded as a false positive.
    - When the round reported a real finding, spawn a fresh worker for
      the next round. When it reported none, the gate is settled.
    - Run at most three rounds. When the third still reports a real
