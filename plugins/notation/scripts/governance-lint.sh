@@ -470,7 +470,7 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
           }
           block_text[++block_lines] = stripped
           block_line[block_lines] = i
-          if (stripped ~ /[Dd]epends/) block_has_dependency = 1
+          if (stripped ~ /Depends/) block_has_dependency = 1
         }
         if (road) check_dependency_block(file, dependent, dependent_line)
       }
@@ -546,22 +546,24 @@ if [ "${#parser_files[@]}" -gt 0 ]; then
       }
 
       # A "Depends on" clause can wrap, so each heading block is joined into
-      # one string; offsets map a match back to the line it starts on.
+      # one string, with a newline for each blank line; offsets map a match
+      # back to the line it starts on. A clause ends at its paragraph, or at
+      # a full stop that ends a sentence, so "e.g." does not cut it short.
       function check_dependency_block(file, dependent, dependent_line,    body, rest, base, start, clause, line, j, target, key) {
         if (dependent == "" || !block_has_dependency) return
         body = ""
         for (j = 1; j <= block_lines; j++) {
           block_offset[j] = length(body) + 1
-          body = body block_text[j] " "
+          body = body block_text[j] (block_text[j] ~ /^[[:space:]]*$/ ? "\n" : " ")
         }
         rest = body
         base = 0
-        while (match(rest, /[Dd]epends[[:space:]]+on[[:space:]]/)) {
+        while (match(rest, /Depends[[:space:]]+on[[:space:]]/)) {
           start = base + RSTART
           clause = substr(rest, RSTART + RLENGTH)
           base += RSTART + RLENGTH - 1
           rest = clause
-          if (match(clause, /\./)) clause = substr(clause, 1, RSTART - 1)
+          if (match(clause, /\n|\.[[:space:]]+([A-Z*`(]|§)|\.[[:space:]]*$/)) clause = substr(clause, 1, RSTART - 1)
           for (j = 1; j <= block_lines; j++) {
             if (block_offset[j] <= start) line = block_line[j]
           }

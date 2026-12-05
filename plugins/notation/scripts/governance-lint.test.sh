@@ -982,6 +982,69 @@ ROAD
 run_lint "$d"
 assert_status "a dependency clause in a code span is exempt" 0
 
+d=$(fixture dependency-prose)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## Section §road:only-roadmap-section
+
+### Base workstream §road:base
+
+The base; later work depends on §road:base and §road:late too. §spec:only-section
+
+### Late workstream §road:late
+
+The late work. Depends on §road:base. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "lowercase prose naming a later workstream is not a clause" 0
+
+d=$(fixture dependency-unterminated)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## Section §road:only-roadmap-section
+
+### Early workstream §road:early
+
+The early work. §spec:only-section
+
+### Consumer workstream §road:consumer
+
+Builds on the early work. Depends on §road:early
+
+**Verify:** run the §road:late flow. §spec:only-section
+
+### Late workstream §road:late
+
+The late work. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "a clause without a full stop ends at its paragraph" 0
+
+d=$(fixture dependency-abbreviation)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## Section §road:only-roadmap-section
+
+### Early workstream §road:early
+
+The early work. §spec:only-section
+
+### Consumer workstream §road:consumer
+
+Depends on §road:early (see e.g. the notes) and §road:late. §spec:only-section
+
+### Late workstream §road:late
+
+The late work. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "an abbreviation does not end the clause" 1
+assert_contains "the dependency after the abbreviation is reported" "$LINT_OUT" \
+  "§road:consumer depends on §road:late, which is listed below it"
+
 # The CHANGELOG check needs no linter, so PATH is cleared of them: checks 1-2
 # report a skip and leave the status alone.
 LINT_PATH="/usr/bin:/bin"
