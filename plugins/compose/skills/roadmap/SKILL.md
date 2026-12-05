@@ -116,8 +116,8 @@ Rules:
 
 - Derive from SPEC.md. Every roadmap item traces to a spec gap.
 - Un-numbered `##` sections in rank order, each carrying a
-  `§road:slug` suffix (title then slug), ranked as Phase 3, Ranking
-  describes.
+  `§road:slug` suffix (title then slug), ranked by the rules under
+  Ranking in Phase 3.
 - When a section or workstream completes, delete it from the roadmap.
   Conventional commit messages feed release-please, which records the
   history in CHANGELOG.md. The roadmap does not duplicate that record.

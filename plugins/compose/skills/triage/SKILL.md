@@ -158,7 +158,9 @@ section:
 - Description of the corrected behavior
 - Rationale explaining why the current spec is incomplete
 
-Also draft a ROADMAP workstream under this new section.
+Also draft a ROADMAP workstream for this new section, in a ROADMAP
+section placed and listed by the ranking under "Bug → ROADMAP
+workstream".
 
 ### Feature → REQUIREMENTS section
 
@@ -228,7 +230,8 @@ proceeding.
    ```bash
    gh pr create \
      --title "commit message" \
-     --body "Triage of #N. classification summary"
+     --body-file pr-body.md   # Triage of #N, the classification
+                              # summary, and any ranking list
    ```
 
    For feedback/out-of-scope classifications, skip the PR — there
