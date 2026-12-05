@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.26](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.25...conduct--v0.2.26) (2026-12-05)
+
+
+### Bug Fixes
+
+* **conduct:** derive the batch branch type from its commits ([53dfed6](https://github.com/repentsinner/symphonize/commit/53dfed6ba2a24caee8146ff4d024694931f55056))
+* **conduct:** derive the batch branch type from its commits ([739c81e](https://github.com/repentsinner/symphonize/commit/739c81ec528e64de9f750e10ad48b966dea317fa))
+
 ## [0.2.25](https://github.com/repentsinner/symphonize/compare/conduct--v0.2.24...conduct--v0.2.25) (2026-12-04)
 
 
