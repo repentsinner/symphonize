@@ -2144,8 +2144,9 @@ Tradeoffs accepted:
 *Status: complete*
 
 The batch agent dispatched by `/conduct:next` returns a pushed branch; the
-dispatch layer runs the review gates (`/simplify`, `/security-review`, then
-`/code-review`) in the main session and lands the batch (§spec:section-delivery).
+dispatch layer runs `/simplify` in the main session, runs `/security-review` and
+then `/code-review` in workers it spawns, and lands the batch
+(§spec:section-delivery).
 Gates do not run inside the batch agent. The
 constraint is **turn survival**, not delegation capability: a *reporter* Skill —
 one whose deliverable is a findings report (`/security-review`, default
@@ -2167,8 +2168,8 @@ chain with no available parallelism to exploit.
 ### The dispatch layer is the orchestrator
 
 Review and delivery run at the `/conduct:next` dispatch layer in the main session,
-not in the batch agent — the locus that survives a reporter Skill's turn-end and
-keeps the harness-assumption surface smallest (above). The dispatch layer is the
+not in the batch agent. Each reporter gate runs there in a worker, which takes
+one level of spawning and keeps the harness-assumption surface smallest (above). The dispatch layer is the
 orchestrator of work, review, and delivery, not a thin selector.
 
 ### Observable behavior
@@ -2249,9 +2250,9 @@ autonomous loops (`/conduct:orchestrate`, a future `/symphonize:yolo`) it is the
 bottleneck: the orchestrator's window fills over successive batches and exhausts,
 sooner on sub-1M context windows.
 
-Disposable self-gating removes this: the batch agent runs `/simplify` directly and
-delegates each reporter gate to a throwaway sub-sub-agent whose turn-end is benign
-(its findings return as the tool result), then delivers its own PR. The
+Self-gating removes this: the batch agent runs `/simplify` directly, runs each
+reporter gate in its own worker (the same mechanism the dispatch layer uses, one
+level further down), then delivers its own PR. The
 orchestrator sees only the delivered PR and stays flat regardless of batch count —
 every task becomes context-disposable, the property sustained autonomy requires.
 Validated end-to-end, but deferred: adopt it only when an autonomous mode makes
