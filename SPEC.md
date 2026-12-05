@@ -1168,9 +1168,9 @@ The dispatch layer (`plugins/conduct/skills/next/SKILL.md`) runs a mandatory
 review agents for code reuse, quality, and efficiency and applies fixes.
 The gate runs as a Skill in the main session, alongside `/security-review` and
 `/code-review` at the dispatch layer. `/simplify` is an actuator and would
-survive in the batch agent, but co-locating the gates keeps a single review locus where a reporter gate's
-turn-end is survivable and the harness-assumption surface is smallest
-(§spec:batch-agent-leaf). §req:quality-attributes
+survive in the batch agent, but co-locating the gates keeps one review locus,
+where the dispatch layer runs each reporter gate in a worker and acts on its
+findings (§spec:batch-agent-leaf). §req:quality-attributes
 
 The gate runs once (simplify is an actuator; iterating re-refactors its
 own output), reverts fixes that contradict a deliberate design choice,
@@ -1212,7 +1212,7 @@ Spending the agent spawns on prose is noise. §req:quality-attributes
   fixpoint is unstable.
 - **Run the gate inside the batch agent.** Rejected: `/security-review` (a
   reporter) can end a sub-agent's turn before delivery, so gates co-locate at the
-  dispatch layer where a turn-end is survivable. `/simplify` alone would survive
+  dispatch layer, which runs each reporter in a worker. `/simplify` alone would survive
   in-batch, but splitting the gates buys nothing — the batch hands back for the
   reporter gate regardless (§spec:batch-agent-leaf).
 
@@ -2198,20 +2198,18 @@ orchestrator of work, review, and delivery, not a thin selector.
 
 Two reasons, in force order:
 
-- **Turn survival.** A reporter gate run in the batch agent risks the intermittent
-  turn-end above; in the main session a turn-end is harmless — the loop drives the
-  next turn.
-- **Assumption minimization.** Dispatch-layer gating depends on one stable harness
-  property: the main session survives Skills. The batch agent *could* host the
-  gates — sub-agents may spawn sub-agents (Claude Code 2.1.172, up to 5 levels
-  deep) and invoke fan-out Skills, and a disposable gate worker can absorb a
-  reporter's turn-end because its findings return as the tool result. But that path
-  bets on a stack of harness behaviors: sub-agent spawn depth (now documented) plus
-  non-isolated worktree sharing and reporter-Skill turn-survival (both still
-  emergent and undocumented). That these shift is not hypothetical — sub-agent
-  spawning was absent until 2.1.172, which is why the gates ever stalled on the
-  prior harness (#165/#171). The dispatch layer trades autonomy for the smallest
-  undocumented-assumption surface.
+- **Turn survival.** A reporter gate ends the turn that invokes it, in the batch
+  agent or in the main session. The dispatch layer runs each one in a disposable
+  worker, whose findings return as a result, so the turn that acts on them
+  continues. A worker in the batch agent would need a second level of spawning
+  for the same effect.
+- **Assumption minimization.** Gating at the dispatch layer needs one level of
+  sub-agent spawn and nothing else. The batch agent *could* host the gates —
+  sub-agents may spawn sub-agents (Claude Code 2.1.172, up to 5 levels deep) —
+  but that path also bets on non-isolated worktree sharing two levels down,
+  which is emergent and undocumented. That these behaviors shift is not
+  hypothetical: sub-agent spawning was absent until 2.1.172, which is why the
+  gates ever stalled on the prior harness (#165/#171).
 
 ### Why warm worker, cold reviewers
 
@@ -3051,8 +3049,8 @@ hard completion gate, owned by the dispatch layer. §req:success-criteria
 The original defect: a batch agent ran its mandatory quality gates as Skills and
 stalled, because a Skill ends a sub-agent's turn before delivery — it committed
 its work, emitted the review, and stopped (observed twice, #132). The gates now
-run at the dispatch layer, where the session loop survives a Skill
-(§spec:batch-agent-leaf), so the stall cannot recur. The dispatch layer's
+run at the dispatch layer, each reporter in a worker whose findings return as a
+result (§spec:batch-agent-leaf), so the stall cannot recur. The dispatch layer's
 former *recovery* path — adopt the committed worktree and finish delivery — is
 now the *primary* delivery path, exercised every batch.
 
