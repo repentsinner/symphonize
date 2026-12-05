@@ -284,9 +284,11 @@ design intent survives, cut it. If the *why* disappears, keep it.
 The review gates (`/simplify`, `/security-review`, `/code-review`) do **not** run in
 the batch agent. They run at the dispatch layer, against the branch
 this agent returns — a leaf cannot spawn the reviewer sub-agents the
-gates need, and a gate Skill would end this agent's turn before
-delivery. The dispatch layer has a session loop, so the Skills run
-there at full fidelity (§spec:batch-agent-leaf, §spec:simplify-gate,
+gates need, and a reporter gate Skill would end this agent's turn before
+delivery. The dispatch layer runs `/simplify` itself and runs each
+reporter gate in a worker whose findings return to it as a result, so
+it goes on to fix the findings and land the batch in the same turn
+(§spec:batch-agent-leaf, §spec:simplify-gate,
 §spec:pre-pr-review-gates).
 
 ## Phase 5: Deliver (return a pushed branch)
@@ -332,11 +334,13 @@ spec target or repair batch (§spec:batch-agent-leaf,
 
 The batch agent is a leaf and cannot fan out, so it cannot run the
 review gates (`/simplify` spawns parallel reviewers; every gate needs an
-independent cold reviewer a self-review cannot supply) or survive a gate
-Skill (a Skill ends a sub-agent's turn, so any phase after it —
-including delivery — is unreachable). The dispatch layer runs in the
-main session, which has a session loop: there a Skill returns control,
-and `/simplify`'s reviewers fan out. Returning a branch puts the seam
+independent cold reviewer a self-review cannot supply) or survive a
+reporter gate Skill (one invoked inline ends the turn that invoked it,
+so any phase after it, including delivery, is unreachable). The dispatch
+layer runs in the main session, where `/simplify`'s reviewers fan out.
+A reporter Skill ends the main session's turn too, so the dispatch layer
+runs each reporter gate in a worker and reads its findings as a result.
+Returning a branch puts the seam
 between the warm worker and the cold reviewers exactly where the
 capability boundary falls (§spec:batch-agent-leaf).
 

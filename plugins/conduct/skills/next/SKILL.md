@@ -10,8 +10,9 @@ and one draft PR per section carries the section to the trunk; a spec
 target or repair batch opens its own PR (§spec:section-delivery). The
 batch agent is a fan-out leaf — it
 implements inline and returns a pushed branch; everything that needs to
-fan out or survive a Skill invocation runs here, in the main session,
-which has a session loop. Do all gate and delivery git work in an
+fan out runs here, in the main session. A reporter gate runs in a worker
+this session spawns, because a reporter Skill invoked inline ends the
+turn that invoked it, here as in a sub-agent. Do all gate and delivery git work in an
 isolated worktree against the returned branch — never in the user's main
 checkout.
 
@@ -412,19 +413,41 @@ path.
    §spec:architecture-baseline
    Record a skip in the result when the diff is doc-only.
    §spec:simplify-gate
-4. **Run the security gate.** Run the `/security-review` Skill against
-   the batch's diff and resolve every reported finding; re-review until
-   clean. For a diff that is entirely non-executable text with no attack
-   surface, a brief inline assessment suffices in place of the Skill;
+4. **Run the security gate in a worker.** `/security-review` is a
+   reporter: it instructs that the report be the final message, so invoked
+   inline it ends this turn mid-gate and the batch never lands
+   (§spec:batch-agent-leaf). Spawn a sub-agent with the Agent tool,
+   without `isolation`, and pass it the gate worktree's absolute path and
+   `$gate_base`. Instruct it to work in that path, invoke the
+   `/security-review` Skill against `git diff "$gate_base"..HEAD` (and
+   `git show --cc <merge-sha>` when step 5.2 calls for it), edit nothing,
+   and return the findings as its result. The Skill's output format
+   shapes the worker's report only.
+
+   The worker's report is input to the next action, never this run's
+   final message. When it returns, continue in the same turn without
+   waiting for the person: resolve every finding in the gate worktree,
+   commit, and spawn a fresh worker to re-review, until a worker reports
+   clean. When a worker returns an empty result or an error, spawn one
+   replacement; a second failure in a row is a blocker to report.
+
+   For a diff that is entirely non-executable text with no attack
+   surface, a brief inline assessment suffices in place of the worker;
    record that judgement. A batch shall not land with known security
    findings. §spec:pre-pr-review-gates
-5. **Run the code-review gate.** Run the `/code-review` Skill against the
-   batch's diff, without `--comment`: no PR shows the batch on its own.
-   Judge each finding. Fix a real one in a commit and review again. Send
+5. **Run the code-review gate in a worker.** Run `/code-review` against
+   the batch's diff in a worker, as in step 4, without `--comment`: no
+   PR shows the batch on its own. When `/code-review` already runs forked
+   in this session (its findings arrive as a task result), invoking the
+   Skill counts as the worker. A forked gate that runs in the background
+   leaves this run waiting: wait for its result, and when it arrives,
+   continue in the same turn. Retry an empty or failed result as in
+   step 4. Judge each finding. Fix a real one in a commit and review
+   again in a fresh worker. Send
    a finding you judge a false positive, or a matter of taste, to the
    open decisions of the PR the batch lands in, with your reason and a
    recommendation (§spec:section-delivery). Record the count of each in
-   the result.
+   the result. §spec:pre-pr-review-gates
 6. **Re-run CI** (the command from `.github/workflows/ci.yml`) after the
    gates settle. Do not push until it passes; fix or report blockers.
    The section branch advances only on a green build, so its head stays
