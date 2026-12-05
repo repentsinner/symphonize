@@ -2273,6 +2273,56 @@ diverge when the spec is updated. The batch agent reads SPEC.md
 in Phase 1 — duplicating design context in the roadmap wastes
 tokens and creates a second source of truth.
 
+## Roadmap ranking §spec:roadmap-ranking
+*Status: not started*
+
+ROADMAP.md's order is the queue a builder takes from: `/conduct:next`
+starts the first section it can start (§spec:vertical-first-batch-selection).
+The roadmap command appended new sections at the tail, so the order
+recorded arrival and the builder built older work first, including work a
+newer spec had changed. The seam sections queued behind nine older
+sections, three of which they retarget (#281). §req:value-ordered-work
+
+Every run that adds work to ROADMAP.md ranks the whole roadmap: the
+roadmap command (`/compose:roadmap`, and `/conduct:roadmap` once
+§spec:document-ownership moves it) and `/compose:triage` when it adds a
+workstream.
+
+- A section follows every section it depends on.
+- Within that order, a security finding `§spec:architecture` records as
+  reachable comes first. Then sections rank by the value REQUIREMENTS.md
+  priorities give their outcome, then by how much later work they
+  unblock. Ties keep their existing order, so a run that changes nothing
+  moves nothing.
+- The run reads each queued workstream against the spec as it now stands,
+  and retargets, merges or removes a workstream the change makes obsolete
+  or wrong.
+- The PR body lists each reorder, retarget and removal with its reason.
+  It also lists each section newer work outranks, with one line on why
+  and a recommendation to keep, promote or cut it. Cutting accepted work
+  waits for the person; unattended, the run keeps the section and lists
+  it.
+- ROADMAP.md records no rank, score or date. Its order is the priority.
+- governance-lint fails a `Depends on` that names a workstream listed
+  below its dependent, and names both.
+
+*Why* rank at write time: the order is the one priority signal the
+builder reads, so `/conduct:next` stays mechanical, and the person
+reviews the whole ranking in the PR that changes it.
+
+*Why* sweep the queue on every write: a spec change that lands without
+its queue reconciled leaves a builder to build the superseded plan.
+
+Rejected alternatives:
+
+- **A priority score per section.** Rejected: a second source of truth
+  beside the order, which nobody re-scores as understanding changes.
+- **Promotion by age.** Rejected: age is not value, and it promotes the
+  work most likely to be stale.
+- **Ranking inside `/conduct:next`.** Rejected: it hides the judgement
+  from review, and puts product judgement in the builder
+  (§spec:document-ownership).
+
 ## Directory-scoped governance §spec:directory-scoped-governance
 *Status: complete*
 
