@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.26](https://github.com/repentsinner/symphonize/compare/compose--v0.2.25...compose--v0.2.26) (2026-12-05)
+
+
+### Features
+
+* **compose:** rank the whole roadmap on every write ([a6d4aa3](https://github.com/repentsinner/symphonize/commit/a6d4aa3587a562c908dd8c5c2711d8939f9cb3ce))
+* rank the roadmap by value on every write ([23d5fe9](https://github.com/repentsinner/symphonize/commit/23d5fe941448eef129e039252900d49110091c61))
+
 ## [0.2.25](https://github.com/repentsinner/symphonize/compare/compose--v0.2.24...compose--v0.2.25) (2026-12-04)
 
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.26](https://github.com/repentsinner/symphonize/compare/notation--v0.2.25...notation--v0.2.26) (2026-12-05)
+
+
+### Features
+
+* **notation:** fail lint on a dependency listed below its dependent ([ca537e4](https://github.com/repentsinner/symphonize/commit/ca537e4a6ccf4b1607ae6d1ac763efd0408f6adc))
+* rank the roadmap by value on every write ([23d5fe9](https://github.com/repentsinner/symphonize/commit/23d5fe941448eef129e039252900d49110091c61))
+
+
+### Bug Fixes
+
+* **notation:** read only real Depends on clauses ([0791cb9](https://github.com/repentsinner/symphonize/commit/0791cb9398a6da270ed6e1557cee992a2ed72d2d))
+
 ## [0.2.25](https://github.com/repentsinner/symphonize/compare/notation--v0.2.24...notation--v0.2.25) (2026-12-04)
 
 
