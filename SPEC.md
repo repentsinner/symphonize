@@ -1140,9 +1140,9 @@ as a result: a reporter Skill invoked inline ends the turn that invoked it,
 in the batch agent or in the main session (§spec:batch-agent-leaf). A gate
 Skill's output format shapes the worker's report, and the dispatch layer goes
 on to fix findings and land the batch in the same turn. A batch shall not
-land with known security findings; one the dispatch layer judges a false
-positive goes to the PR's open decisions with the reason, and later
-review rounds treat it as judged. A `/code-review` finding the dispatch layer
+land with an unresolved security finding: each is fixed, or judged a false
+positive and sent to the PR's open decisions with the reason and a
+recommendation. A gate runs at most three review rounds. A `/code-review` finding the dispatch layer
 judges real is fixed before the batch lands; one it judges a false positive or
 a matter of taste goes to the open decisions of the PR the batch lands in,
 with the reason.
@@ -1150,7 +1150,10 @@ with the reason.
 **Why security is mandatory:** vulnerabilities in merged code are
 expensive to remediate and may ship before review. A local
 `/security-review` pass costs seconds and catches common issues
-mechanically.
+mechanically. A finding the dispatch layer judges a false positive does not
+block the batch, because a reviewer that cannot be overruled stops an
+unattended loop on its own mistakes; the judgement goes to the person in the
+PR's open decisions, where the riskiest call stays visible.
 
 **Why code review is mandatory:** no person reads a batch on its own, so an
 advisory review would be a skipped review (§spec:section-delivery). Routing a
@@ -1598,10 +1601,10 @@ Observable behavior:
   batch's head and deletes the batch branch. A batch's delivery is
   complete when the section branch advances and the section PR records
   the batch (§spec:batch-delivery).
-- A `/code-review` finding the dispatch layer judges real is fixed before
-  the section branch advances. A finding it judges a false positive or a
-  matter of taste goes into the section PR's open decisions, with the
-  reason.
+- A `/security-review` or `/code-review` finding the dispatch layer judges
+  real is fixed before the section branch advances. A finding it judges a
+  false positive or a matter of taste goes into the section PR's open
+  decisions, with the reason and a recommendation.
 - After each batch, the dispatch layer rewrites the section PR body: the
   workstreams landed, each batch's gate results, the debt line
   (§spec:debt-reporting), and one list of open decisions, each with a
@@ -2147,8 +2150,8 @@ Tradeoffs accepted:
 
 The batch agent dispatched by `/conduct:next` returns a pushed branch; the
 dispatch layer runs `/simplify` in the main session, runs `/security-review` and
-then `/code-review` in workers (a forked Skill or a sub-agent it spawns), and
-lands the batch
+then `/code-review` in workers (a sub-agent it spawns, or a forked
+`/code-review` given the same target), and lands the batch
 (§spec:section-delivery).
 Gates do not run inside the batch agent. The
 constraint is **turn survival**, not delegation capability: a *reporter* Skill —

@@ -417,52 +417,45 @@ path.
    reporter: it instructs that the report be the final message, so invoked
    inline it ends this turn mid-gate and the batch never lands
    (§spec:batch-agent-leaf). Spawn a sub-agent with the Agent tool,
-   without `isolation`, and pass it the gate worktree's absolute path and
-   `$gate_base`. Instruct it to work in that path, invoke the
-   `/security-review` Skill against `git diff "$gate_base"..HEAD` (and
-   `git show --cc <merge-sha>` when step 5.2 calls for it), edit nothing,
-   and return the findings as its result. The worker reviews exactly that
-   range, in place of any default diff the Skill computes, and its report
-   names the range it reviewed and ends with a verdict line:
-   `FINDINGS: none` or `FINDINGS: <count>`. The Skill's output format
-   shapes the worker's report only.
+   without `isolation`. Pass it the gate worktree's absolute path, the
+   resolved gate range (`$(git rev-parse "$gate_base")..HEAD`, plus
+   `git show --cc <merge-sha>` when step 5.2 calls for it), and the
+   findings already judged in this gate. Instruct it to work in that
+   path, run the `/security-review` Skill on exactly that range in place
+   of any default diff the Skill computes, edit nothing, leave out the
+   judged findings, and end its report with the range it reviewed and a
+   verdict line: `FINDINGS: none` or `FINDINGS: <count>`. The Skill's
+   output format shapes the worker's report only.
 
-   The worker's report is input to the next action, never this run's
-   final message. When it returns, continue in the same turn without
-   waiting for the person. Treat a report as failed when it has no
-   verdict line, names a range other than `"$gate_base"..HEAD`, or ends
-   in an error; spawn one replacement, and report a second failure in a
-   row as a blocker.
-
-   Judge each finding. Fix a real one in the gate worktree and commit.
-   A finding you judge a false positive goes to the open decisions of
-   the PR the batch lands in, with your reason, and to every later
-   worker as already judged, so it does not count against the gate.
-   Spawn a fresh worker to re-review after each fix. The gate is clean
-   when a worker reports no finding beyond those already judged. When
-   the third worker in a row still reports a real finding, stop and
-   report the remaining findings as a blocker.
+   **The gate loop**, for this gate and step 5.5. A worker's report is
+   input to the next action, never this run's final message: when it
+   arrives, continue in the same turn without waiting for the person.
+   - A report with no verdict line, another range, or an error has
+     failed. Spawn one replacement; a second failure in a row is a
+     blocker to report. A failed report is not a round.
+   - Judge each finding. Fix a real one in the gate worktree and commit.
+     Send a false positive or a matter of taste to the open decisions of
+     the PR the batch lands in, with your reason and a recommendation
+     (§spec:section-delivery), and add it to the judged findings.
+   - When the round fixed something, spawn a fresh worker for the next
+     round. When it fixed nothing, the gate is settled.
+   - Run at most three rounds. When the third still reports a real
+     finding, stop and report the remaining findings as a blocker.
 
    For a diff that is entirely non-executable text with no attack
    surface, a brief inline assessment suffices in place of the worker;
-   record that judgement. A batch shall not land with known security
-   findings. §spec:pre-pr-review-gates
-5. **Run the code-review gate in a worker.** Run `/code-review` against
-   the batch's diff in a worker, as in step 5.4, without `--comment`: no
-   PR shows the batch on its own. When `/code-review` already runs forked
-   in this session (its findings arrive as a task result), invoking the
-   Skill counts as the worker, provided the invocation names the gate
-   worktree's absolute path, the `"$gate_base"..HEAD` range and the
-   verdict line as its target; a forked Skill otherwise reviews this
-   session's working directory. Discard a forked result that names
-   another target or has no verdict line, and spawn a worker as in step
-   5.4 in its place. A forked gate runs in the background: wait for its
-   result without ending the turn (in Claude Code, `Yield`), and when it
-   arrives, continue in the same turn. Judge, fix, re-review and stop as
-   in step 5.4. A matter of taste goes to the open decisions with the
-   false positives, each with your reason and a recommendation
-   (§spec:section-delivery). Record the count of each in the result.
-   §spec:pre-pr-review-gates
+   record that judgement. A batch shall not land with an unresolved
+   security finding. §spec:pre-pr-review-gates
+5. **Run the code-review gate in a worker.** Run `/code-review` on the
+   gate range in a worker, without `--comment` (no PR shows the batch
+   on its own), and follow the gate loop in step 5.4. When `/code-review`
+   runs forked in this session, invoking it counts as the worker if the
+   invocation passes the gate worktree's absolute path, the gate range,
+   the judged findings and the verdict-line instruction; a forked Skill
+   otherwise reviews this session's working directory. Its result arrives
+   in the background: wait for it without ending the turn (in Claude
+   Code, `Yield`). Record the count of fixed and of judged findings in
+   the result. §spec:pre-pr-review-gates
 6. **Re-run CI** (the command from `.github/workflows/ci.yml`) after the
    gates settle. Do not push until it passes; fix or report blockers.
    The section branch advances only on a green build, so its head stays
@@ -555,7 +548,7 @@ path.
     ### Batch <n>: `<batch branch>` (<first-sha>..<last-sha>)
 
     - /simplify: <fixes applied, or skipped: doc-only diff>
-    - /security-review: <clean, findings fixed, or inline assessment>
+    - /security-review: <clean, findings fixed, or inline assessment>; <findings sent to open decisions>
     - /code-review: <findings fixed>; <findings sent to open decisions>
     - CI: <green, with the run URL or the command run>
 
@@ -563,7 +556,7 @@ path.
     ```
 
     The open decisions are one list for the whole section. Add the
-    findings step 5.5 sent there and the decisions the batch agent
+    findings steps 5.4 and 5.5 sent there and the decisions the batch agent
     reported, each with a recommendation (§req:unattended-judgement). A
     change that is costly to undo, such as a data migration, a published
     interface, or a deleted file, heads the list. Drop an earlier
