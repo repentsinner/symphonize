@@ -1129,15 +1129,17 @@ Checking out main and fast-forwarding before governance doc
 updates ensures tests run against the shipped state.
 
 ## Pre-PR review gates §spec:pre-pr-review-gates
-*Status: complete*
+*Status: in progress*
 
 The dispatch layer (`plugins/conduct/skills/next/SKILL.md`) runs review gates
 against the batch's diff, after the `/simplify` gate and before the batch
 lands, whether it lands on a section branch or in its own PR
 (§spec:section-delivery): `/security-review`, then `/code-review`, both
-mandatory. The gates run as Skills in the main session, which has a session
-loop — not in the batch agent, where a reporter Skill like `/security-review`
-can end the turn before delivery (§spec:batch-agent-leaf). A batch shall not
+mandatory. Each runs in a worker whose findings return to the dispatch layer
+as a result: a reporter Skill invoked inline ends the turn that invoked it,
+in the batch agent or in the main session (§spec:batch-agent-leaf). A gate
+Skill's output format shapes the worker's report, and the dispatch layer goes
+on to fix findings and land the batch in the same turn. A batch shall not
 land with known security findings. A `/code-review` finding the dispatch layer
 judges real is fixed before the batch lands; one it judges a false positive or
 a matter of taste goes to the open decisions of the PR the batch lands in,
@@ -2150,8 +2152,12 @@ one whose deliverable is a findings report (`/security-review`, default
 `/code-review`) — intermittently ends the invoking agent's turn at completion, so
 any later phase (fix-up, delivery) silently never runs (the #165/#171 stall). An
 *actuator* Skill (`/simplify`) mutates and continues, so it does not end the turn.
-The main session has a loop that survives a turn-end and drives the next turn; the
-dispatch layer is therefore where a reporter gate runs safely, at full fidelity.
+The main session is not immune: a reporter Skill invoked inline there ends the
+orchestrator's turn the same way, and an interactive session then waits for the
+person (observed in `/conduct:next`, 2026-12). So each reporter gate runs in a
+worker, a forked Skill or a sub-agent that invokes it, and its findings return to
+the dispatch layer as a result. A turn that ends inside the worker is its normal
+completion, and the dispatch layer carries on.
 
 The batch agent is a fan-out *leaf* by design, not by incapacity: it executes its
 workstreams inline in one warm turn. It *can* spawn sub-agents, but vertical-first
@@ -2274,7 +2280,7 @@ in Phase 1 — duplicating design context in the roadmap wastes
 tokens and creates a second source of truth.
 
 ## Roadmap ranking §spec:roadmap-ranking
-*Status: complete*
+*Status: in progress*
 
 ROADMAP.md's order is the queue a builder takes from: `/conduct:next`
 starts the first section it can start (§spec:vertical-first-batch-selection).
@@ -2290,7 +2296,8 @@ workstream.
 
 - A section follows every section it depends on.
 - Within that order, a security finding `§spec:architecture` records as
-  reachable comes first. Then sections rank by the value REQUIREMENTS.md
+  reachable comes first, and so does a safety hazard REQUIREMENTS.md names:
+  a way the product can hurt someone or damage property. Then sections rank by the value REQUIREMENTS.md
   priorities give their outcome, then by how much later work they
   unblock. Ties keep their existing order, so a run that changes nothing
   moves nothing.
@@ -2312,6 +2319,12 @@ reviews the whole ranking in the PR that changes it.
 
 *Why* sweep the queue on every write: a spec change that lands without
 its queue reconciled leaves a builder to build the superseded plan.
+
+*Why* safety ranks with security: harm to a person or to property is the
+costliest outcome to undo (§req:unattended-judgement), and a project's
+priorities rank features by value without saying that harm comes first.
+The roadmap command ranked safety and alarm work first before this
+section replaced its rule.
 
 Rejected alternatives:
 
