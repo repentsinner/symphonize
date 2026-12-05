@@ -421,29 +421,37 @@ path.
    `$gate_base`. Instruct it to work in that path, invoke the
    `/security-review` Skill against `git diff "$gate_base"..HEAD` (and
    `git show --cc <merge-sha>` when step 5.2 calls for it), edit nothing,
-   and return the findings as its result. The Skill's output format
+   and return the findings as its result. The worker reviews exactly that
+   range, in place of any default diff the Skill computes, and its report
+   names the range it reviewed and ends with a verdict line:
+   `FINDINGS: none` or `FINDINGS: <count>`. The Skill's output format
    shapes the worker's report only.
 
    The worker's report is input to the next action, never this run's
    final message. When it returns, continue in the same turn without
    waiting for the person: resolve every finding in the gate worktree,
    commit, and spawn a fresh worker to re-review, until a worker reports
-   clean. When a worker returns an empty result or an error, spawn one
-   replacement; a second failure in a row is a blocker to report.
+   `FINDINGS: none`. After three rounds with findings, stop and report
+   the remaining findings as a blocker. When a worker returns no verdict
+   line or an error, spawn one replacement; a second failure in a row is
+   a blocker to report.
 
    For a diff that is entirely non-executable text with no attack
    surface, a brief inline assessment suffices in place of the worker;
    record that judgement. A batch shall not land with known security
    findings. §spec:pre-pr-review-gates
 5. **Run the code-review gate in a worker.** Run `/code-review` against
-   the batch's diff in a worker, as in step 4, without `--comment`: no
+   the batch's diff in a worker, as in step 5.4, without `--comment`: no
    PR shows the batch on its own. When `/code-review` already runs forked
    in this session (its findings arrive as a task result), invoking the
-   Skill counts as the worker. A forked gate that runs in the background
-   leaves this run waiting: wait for its result, and when it arrives,
-   continue in the same turn. Retry an empty or failed result as in
-   step 4. Judge each finding. Fix a real one in a commit and review
-   again in a fresh worker. Send
+   Skill counts as the worker, provided the invocation names the gate
+   worktree's absolute path and the `"$gate_base"..HEAD` range as its
+   target; a forked Skill otherwise reviews this session's working
+   directory. A forked gate runs in the background: wait for its result
+   without ending the turn (in Claude Code, `Yield`), and when it
+   arrives, continue in the same turn. Retry a failed result, and cap
+   the rounds, as in step 5.4. Judge each finding. Fix a real one in a
+   commit and review again in a fresh worker. Send
    a finding you judge a false positive, or a matter of taste, to the
    open decisions of the PR the batch lands in, with your reason and a
    recommendation (§spec:section-delivery). Record the count of each in
