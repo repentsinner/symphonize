@@ -307,7 +307,8 @@ if [ -z "$script" ]; then
         [[ $part =~ ^[0-9]+(\.[0-9]+)*(-.+)?$ ]] && version="$part"
       done
       IFS=. read -r major minor patch _ <<< "${version%%-*}"
-      case "$version" in *-*) suffixed=1 ;; *) suffixed=0 ;; esac
+      # Not `case`: bash 3.2, /bin/bash on macOS, misparses its `)` in `$( … )`.
+      suffixed=0; [[ $version == *-* ]] && suffixed=1
       printf '%s\t%s\t%s\t%s\t%s\n' \
         "${major:-0}" "${minor:-0}" "${patch:-0}" "$suffixed" "$candidate"
     done | sort -t "$(printf '\t')" -k1,1n -k2,2n -k3,3n -k4,4n | tail -n 1 | cut -f5-

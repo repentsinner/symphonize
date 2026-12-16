@@ -299,6 +299,18 @@ install_hook() {
 d=$(fixture hook-exclusions)
 install_hook "$d"
 
+# The hook runs under whatever bash the committer's PATH resolves, and on
+# macOS /bin/bash is 3.2. That parser rejects a `case` pattern's bare `)`
+# inside `$( … )`, so a hook that only bash 4+ parses fails every commit.
+if /bin/bash -n "$d/.git/hooks/pre-commit" 2>/dev/null; then
+  pass=$((pass + 1))
+  echo "ok   - the hook parses under /bin/bash"
+else
+  fail=$((fail + 1))
+  echo "FAIL - the hook parses under /bin/bash"
+  echo "       $(/bin/bash -n "$d/.git/hooks/pre-commit" 2>&1 | head -1)"
+fi
+
 GOVERNANCE_LINT="$TEST_ROOT/hook-lint"
 HOOK_LOG="$TEST_ROOT/hook.log"
 HOOK_LINT="$LINT"
