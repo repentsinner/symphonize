@@ -856,6 +856,50 @@ run_lint "$d"
 assert_contains "an exact-version vale on PATH is used directly" "$LINT_OUT" "engine: vale 3.19.0 (PATH)"
 assert_contains "mise is not invoked when PATH already holds the pin" "$(cat "$VALE_OK_LOG")" "--output=line"
 
+echo
+echo "== Vale packages are installed before linting =="
+# An unsynced package fails every Vale run, governance files included, so a
+# .vale.ini that lists Packages has to be synced before the lint, not after.
+SYNC_DIR="$TEST_ROOT/vale-sync"
+mkdir -p "$SYNC_DIR"
+cat > "$SYNC_DIR/vale" <<'EOF'
+#!/bin/sh
+case "$1" in --version) echo "vale version 3.19.0"; exit 0 ;; esac
+printf '%s\n' "$*" >> "$SYNC_LOG"
+if [ "$1" = sync ] && [ -n "${SYNC_FAILS:-}" ]; then exit 2; fi
+exit 0
+EOF
+chmod +x "$SYNC_DIR/vale"
+SYNC_LOG="$TEST_ROOT/vale-sync.log"
+export SYNC_LOG
+saved_lint_path="$LINT_PATH"
+LINT_PATH="$SYNC_DIR:/usr/bin:/bin"
+
+d=$(fixture vale-packages)
+printf 'StylesPath = styles\nPackages = https://example.invalid/Google.zip\n' > "$d/.vale.ini"
+: > "$SYNC_LOG"
+run_lint "$d"
+assert_order "vale sync runs before the lint" "$(cat "$SYNC_LOG")" "sync" "--output=line"
+assert_status "a synced package lints clean" 0
+
+d=$(fixture vale-no-packages)
+: > "$d/.vale.ini"
+: > "$SYNC_LOG"
+run_lint "$d"
+assert_not_contains "vale sync is skipped without Packages" "$(cat "$SYNC_LOG")" "sync"
+
+d=$(fixture vale-sync-fails)
+printf 'StylesPath = styles\nPackages = https://example.invalid/Google.zip\n' > "$d/.vale.ini"
+: > "$SYNC_LOG"
+SYNC_FAILS=1 run_lint "$d"
+assert_contains "a failed sync is reported locally" "$LINT_OUT" "skip — vale sync failed"
+assert_not_contains "a failed sync skips the lint" "$(cat "$SYNC_LOG")" "--output=line"
+assert_status "a failed sync does not fail a local run" 0
+SYNC_FAILS=1 run_lint "$d" --require-tools
+assert_contains "a failed sync is an error in CI" "$LINT_OUT" "::error::vale sync failed"
+
+LINT_PATH="$saved_lint_path"
+
 AWK_DIR="$TEST_ROOT/awk-failure"
 mkdir -p "$AWK_DIR"
 cat > "$AWK_DIR/awk" <<'EOF'
@@ -887,6 +931,163 @@ run_lint "$d" --require-tools
 elapsed=$(( $(date +%s) - start_time ))
 assert_status "the 2,000-line fixture passes" 0
 assert_elapsed_under_five "the 2,000-line fixture stays below five seconds" "$elapsed"
+
+echo
+echo "== ROADMAP dependency order =="
+d=$(fixture dependency-above)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## First section §road:first-section
+
+### Base workstream §road:base
+
+The base. §spec:only-section
+
+### Consumer workstream §road:consumer
+
+Builds on the base. Depends on §road:base. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "a dependency listed above its dependent passes" 0
+
+d=$(fixture dependency-below)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## First section §road:first-section
+
+### Consumer workstream §road:consumer
+
+Builds on the base. Depends on §road:base. §spec:only-section
+
+## Second section §road:second-section
+
+### Base workstream §road:base
+
+The base. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "a dependency listed below its dependent fails" 1
+assert_contains "the finding names both workstreams" "$LINT_OUT" \
+  "§road:consumer depends on §road:base, which is listed below it"
+assert_contains "the finding points at the dependency line" "$LINT_OUT" \
+  "./ROADMAP.md:7: error:"
+
+d=$(fixture dependency-wrapped)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## Section §road:only-roadmap-section
+
+### Early workstream §road:early
+
+The early work. §spec:only-section
+
+### Consumer workstream §road:consumer
+
+Builds on both. Depends
+on §road:early and
+§road:late. §spec:only-section See §road:later-mention.
+
+### Late workstream §road:late
+
+The late work. §spec:only-section
+
+### Later mention §road:later-mention
+
+Named outside the dependency clause. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "a wrapped clause naming a later workstream fails" 1
+assert_contains "the later dependency is reported" "$LINT_OUT" \
+  "§road:consumer depends on §road:late, which is listed below it"
+assert_not_contains "the earlier dependency is not reported" "$LINT_OUT" \
+  "depends on §road:early"
+assert_not_contains "a reference after the clause is not a dependency" "$LINT_OUT" \
+  "depends on §road:later-mention"
+assert_contains "the finding points at the clause's first line" "$LINT_OUT" \
+  "./ROADMAP.md:11: error:"
+
+d=$(fixture dependency-fenced)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## Section §road:only-roadmap-section
+
+### Consumer workstream §road:consumer
+
+An example clause sits in code. `Depends on §road:base.` §spec:only-section
+
+### Base workstream §road:base
+
+The base. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "a dependency clause in a code span is exempt" 0
+
+d=$(fixture dependency-prose)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## Section §road:only-roadmap-section
+
+### Base workstream §road:base
+
+The base; later work depends on §road:base and §road:late too. §spec:only-section
+
+### Late workstream §road:late
+
+The late work. Depends on §road:base. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "lowercase prose naming a later workstream is not a clause" 0
+
+d=$(fixture dependency-unterminated)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## Section §road:only-roadmap-section
+
+### Early workstream §road:early
+
+The early work. §spec:only-section
+
+### Consumer workstream §road:consumer
+
+Builds on the early work. Depends on §road:early
+
+**Verify:** run the §road:late flow. §spec:only-section
+
+### Late workstream §road:late
+
+The late work. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "a clause without a full stop ends at its paragraph" 0
+
+d=$(fixture dependency-abbreviation)
+cat > "$d/ROADMAP.md" <<'ROAD'
+# Roadmap
+
+## Section §road:only-roadmap-section
+
+### Early workstream §road:early
+
+The early work. §spec:only-section
+
+### Consumer workstream §road:consumer
+
+Depends on §road:early (see e.g. the notes) and §road:late. §spec:only-section
+
+### Late workstream §road:late
+
+The late work. §spec:only-section
+ROAD
+run_lint "$d"
+assert_status "an abbreviation does not end the clause" 1
+assert_contains "the dependency after the abbreviation is reported" "$LINT_OUT" \
+  "§road:consumer depends on §road:late, which is listed below it"
 
 # The CHANGELOG check needs no linter, so PATH is cleared of them: checks 1-2
 # report a skip and leave the status alone.

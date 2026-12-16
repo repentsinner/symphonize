@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.25](https://github.com/repentsinner/symphonize/compare/compose--v0.2.24...compose--v0.2.25) (2026-12-04)
+
+
+### Miscellaneous Chores
+
+* **compose:** Synchronize symphonize-plugins versions
+
 ## [0.2.24](https://github.com/repentsinner/symphonize/compare/compose--v0.2.23...compose--v0.2.24) (2026-12-03)
 
 

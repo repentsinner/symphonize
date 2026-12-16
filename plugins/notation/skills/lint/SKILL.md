@@ -45,7 +45,9 @@ heading (deeper headings may carry one); a flat, unique slug namespace
 (a duplicate definition fails); every `§`-reference resolving to exactly
 one defined slug (code spans and fenced blocks exempt; zero or multiple
 matches fail); rejection of positional addressing (a heading beginning
-with a numeric ordinal, or any `§<number>` reference); CHANGELOG
+with a numeric ordinal, or any `§<number>` reference); ROADMAP.md
+dependency order (a `Depends on` naming a workstream listed below its
+dependent fails, naming both; §spec:roadmap-ranking); CHANGELOG
 structure; the README heading profile; and README derivability
 (§spec:readme-derivable).
 

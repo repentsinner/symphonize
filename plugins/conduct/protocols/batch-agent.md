@@ -158,7 +158,9 @@ unchecked.
    When the dispatch layer passed no base, use `origin/$trunk`. Name the
    delivery branch `<type>/<scope>-<slug>` after the batch's
    workstreams; it differs from the section branch the dispatch layer
-   names. Re-check isolation, then create it:
+   names. Its `<type>` is the type you expect the batch's highest-impact
+   commit to carry; Phase 5 confirms it against the commits. Re-check
+   isolation, then create it:
 
    ```sh
    git switch -c "$delivery_branch" "$base"
@@ -301,7 +303,11 @@ spec target or repair batch (§spec:batch-agent-leaf,
    assigned to this worktree — that name is an implementation artifact,
    not a delivery branch. Create the conventional branch from the
    current HEAD before pushing if the checked-out branch is the
-   harness-assigned one.
+   harness-assigned one. Derive `<type>` from the batch's commits: the
+   type of its highest-impact commit, in the order `/conduct:next` step
+   5.10 gives (`skills/next/SKILL.md`), so a fix-only batch delivers a
+   `fix/` branch. Rename the branch before pushing when its type
+   differs.
 2. **Return the pushed branch name, your worktree path (`$top`), the
    workstream slug(s), and a status report as your final message.** The report records which
    workstreams shipped, the base the branch started from, the SHA of the
