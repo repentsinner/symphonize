@@ -83,9 +83,13 @@ Create at the governance root (CWD):
 ### Prose linting (Vale)
 
 Copy `${CLAUDE_PLUGIN_ROOT}/templates/vale/` into the governance root:
-`.vale.ini` and the `styles/Requirements/`, `styles/Google/` and
-`styles/House/` directories. The templates are the
-canonical rules verbatim — symphonize's own dogfooded config, kept in
+`.vale.ini` and the `styles/Requirements/` and `styles/House/`
+directories. Add `styles/Google/` to `.gitignore`: `.vale.ini` lists the
+Google style under `Packages`, pinned to a release, and `vale sync`
+installs it there. The governance lint syncs before it runs.
+
+The templates are the canonical rules verbatim — symphonize's own
+dogfooded config, kept in
 sync by `tools/assemble-fragments.sh` (§spec:scaffold-freshness), so
 this command never carries a second copy to drift from.
 
@@ -112,8 +116,8 @@ what the system does, and obligation belongs in REQUIREMENTS.md.
 
 README.md and CONTRIBUTING.md take the reader-facing register
 (§spec:prose-register): the Google developer documentation style,
-vendored with its licence, plus the House style for what Google leaves
-unchecked. All four House rules warn:
+installed from upstream by `vale sync`, plus the House style for what
+Google leaves unchecked. All four House rules warn:
 
 - **EmDashes** — more than one em-dash in a paragraph.
 - **SentenceLength** — a sentence over 35 words.
@@ -123,8 +127,8 @@ unchecked. All four House rules warn:
 
 `Google.EmDash` is off, since it checks spacing and House checks count,
 and `Google.Timeless` is raised to a warning. Google's own error-level
-rules, such as `Latin` (`e.g.`) and `Quotes`, fail the gate, so run Vale
-over an existing README before the first push.
+rules, such as `Latin` (`e.g.`) and `Quotes`, fail the gate, so run
+`vale sync` and then Vale over an existing README before the first push.
 
 Prose linting is opt-in. A project without `.vale.ini` skips the check
 in both the script and CI.

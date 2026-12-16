@@ -62,11 +62,10 @@ COPIES=(
   "styles/Requirements/WillDeprecated.yml|plugins/notation/templates/vale/styles/Requirements/WillDeprecated.yml"
 )
 
-# Whole-directory mirror registry: "canonical/dir|plugin/dir". For a vendored
-# style package, whose file set changes with each upstream release: the
-# destination is replaced, so a rule upstream drops leaves the template too.
+# Whole-directory mirror registry: "canonical/dir|plugin/dir". The
+# destination is replaced, so a rule deleted from the canonical style leaves
+# the template too.
 MIRRORS=(
-  "styles/Google|plugins/notation/templates/vale/styles/Google"
   "styles/House|plugins/notation/templates/vale/styles/House"
 )
 

@@ -757,10 +757,11 @@ the writing guidance instead of a linter.
 ### Reader-facing register §spec:prose-register
 
 README.md and CONTRIBUTING.md, at the root or under any directory Git
-selects, are linted with two styles: Google and House. Google is the
-errata-ai package for the Google developer documentation style guide,
-vendored verbatim with its licence from a tagged release. House holds the
-rules of the reader-facing prose standard that Google leaves unchecked:
+selects, are linted with two styles: Google and House. Google is
+upstream's package for the Google developer documentation style guide,
+listed under `Packages` in `.vale.ini` by the URL of one release. Git
+ignores the installed copy in `styles/Google/`. House holds the rules of
+the reader-facing prose standard that Google leaves unchecked:
 
 | Rule | Flags |
 | --- | --- |
@@ -781,11 +782,29 @@ error-level rules.
 present condition and `used to check` states a purpose, and neither form
 is separable from narration by the words alone.
 
+The governance lint runs `vale sync` before Vale whenever `.vale.ini`
+lists `Packages`, because a style that is listed but not installed fails
+every Vale run, governance files included. A sync that fails follows the
+missing-tool policy: a local run reports it and skips the prose rules, and
+a run with `--require-tools` fails. The write-time hook
+(§spec:prose-lint-hook) does not sync. In a checkout that has never
+synced, Vale cannot load its styles, and the hook stays silent as it does
+for any missing linter.
+
 Each House rule has a fixture it flags and a fixture it passes, run
 against a real Vale at the governance-lint pin in CI
-(`tools/test-prose-styles.sh`). The styles are canonical at the repository
-root and mirrored into the `/notation:init` template
+(`tools/test-prose-styles.sh`). House and Requirements are canonical at
+the repository root and mirrored into the `/notation:init` template
 (§spec:scaffold-freshness).
+
+**Why depend on Google rather than vendor it:** the package is upstream's
+to maintain. A vendored copy is 50-odd files in every adopter that drift
+from upstream silently and invite local edits, while a pinned URL is one
+line that names its version and moves by one edit. The pin is a release
+URL rather than the package name, because the name installs the latest
+release on every sync, and a new error-level rule would then fail the gate
+with no change in the repository. The cost is a fetch on each lint run,
+which the missing-tool policy already covers offline.
 
 **Why a second register:** a README's reader is deciding whether to use
 the project or is setting it up (§req:readme-for-its-reader). The
