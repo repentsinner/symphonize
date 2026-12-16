@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.26](https://github.com/repentsinner/symphonize/compare/notation--v0.2.25...notation--v0.2.26) (2026-12-16)
+
+
+### Features
+
+* **notation:** depend on upstream Google rather than vendor it ([09ba138](https://github.com/repentsinner/symphonize/commit/09ba138dd84bf87b1ca6d6b58fb6349cd5a6e682))
+* **notation:** fail lint on a dependency listed below its dependent ([ca537e4](https://github.com/repentsinner/symphonize/commit/ca537e4a6ccf4b1607ae6d1ac763efd0408f6adc))
+* **notation:** lint README and CONTRIBUTING in the reader-facing register ([aa2e6fc](https://github.com/repentsinner/symphonize/commit/aa2e6fc3cd0eaf5208592177b085e6f15c64ac3e))
+* **notation:** lint README and CONTRIBUTING in the reader-facing register ([2c68d0b](https://github.com/repentsinner/symphonize/commit/2c68d0bb05f838e463a5547ddb458cfd08f08d0c))
+* rank the roadmap by value on every write ([23d5fe9](https://github.com/repentsinner/symphonize/commit/23d5fe941448eef129e039252900d49110091c61))
+
+
+### Bug Fixes
+
+* **notation:** read only real Depends on clauses ([0791cb9](https://github.com/repentsinner/symphonize/commit/0791cb9398a6da270ed6e1557cee992a2ed72d2d))
+
 ## [0.2.25](https://github.com/repentsinner/symphonize/compare/notation--v0.2.24...notation--v0.2.25) (2026-12-04)
 
 
