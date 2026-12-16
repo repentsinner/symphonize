@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.27](https://github.com/repentsinner/symphonize/compare/notation--v0.2.26...notation--v0.2.27) (2026-12-16)
+
+
+### Bug Fixes
+
+* **notation:** parse the pre-commit hook under macOS bash 3.2 ([5536c70](https://github.com/repentsinner/symphonize/commit/5536c704479286ae45ed7371075ccfa270debb2e))
+* **notation:** parse the pre-commit hook under macOS bash 3.2 ([8395d5b](https://github.com/repentsinner/symphonize/commit/8395d5b2009fd2c0a1a4faba15ce52d7e0aebd51))
+
 ## [0.2.26](https://github.com/repentsinner/symphonize/compare/notation--v0.2.25...notation--v0.2.26) (2026-12-16)
 
 
