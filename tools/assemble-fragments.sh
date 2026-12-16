@@ -7,10 +7,10 @@
 # each plugin. Hand-duplication drifts; this script keeps one canonical
 # source and writes it into every consumer between marker comments.
 #
-# CONSUMERS syncs marked regions; COPIES syncs whole files — the
-# release-please scaffold templates and the Vale prose styles, whose canonical
-# source is symphonize's own dogfooded .github/workflows/*, .vale.ini and
-# styles/ (SPEC §spec:scaffold-freshness).
+# CONSUMERS syncs marked regions; COPIES syncs whole files and MIRRORS whole
+# directories — the release-please scaffold templates and the Vale prose
+# styles, whose canonical source is symphonize's own dogfooded
+# .github/workflows/*, .vale.ini and styles/ (SPEC §spec:scaffold-freshness).
 #
 # Idempotent: running it when everything is in sync produces no changes.
 # CI runs it then `git diff --exit-code` to fail on drift (see
@@ -60,6 +60,13 @@ COPIES=(
   "styles/Requirements/MustDeprecated.yml|plugins/notation/templates/vale/styles/Requirements/MustDeprecated.yml"
   "styles/Requirements/OrdinalHeadings.yml|plugins/notation/templates/vale/styles/Requirements/OrdinalHeadings.yml"
   "styles/Requirements/WillDeprecated.yml|plugins/notation/templates/vale/styles/Requirements/WillDeprecated.yml"
+)
+
+# Whole-directory mirror registry: "canonical/dir|plugin/dir". The
+# destination is replaced, so a rule deleted from the canonical style leaves
+# the template too.
+MIRRORS=(
+  "styles/House|plugins/notation/templates/vale/styles/House"
 )
 
 # assemble FRAGMENT_NAME TARGET_FILE
@@ -131,6 +138,25 @@ copy_template() {
   echo "copied ${source_rel} -> ${target_rel}"
 }
 
+# mirror_dir SOURCE TARGET
+# Replaces TARGET with a verbatim copy of the canonical directory SOURCE.
+mirror_dir() {
+  local source_rel="$1"
+  local target_rel="$2"
+  local source="${REPO_ROOT}/${source_rel}"
+  local target="${REPO_ROOT}/${target_rel}"
+
+  if [ ! -d "$source" ]; then
+    echo "error: missing canonical directory: ${source}" >&2
+    exit 1
+  fi
+
+  rm -rf -- "$target"
+  mkdir -p -- "$target"
+  cp -R -- "$source/." "$target/"
+  echo "mirrored ${source_rel}/ -> ${target_rel}/"
+}
+
 for entry in "${CONSUMERS[@]}"; do
   fragment_name="${entry%%|*}"
   target_rel="${entry#*|}"
@@ -141,6 +167,12 @@ for entry in "${COPIES[@]}"; do
   source_rel="${entry%%|*}"
   target_rel="${entry#*|}"
   copy_template "$source_rel" "$target_rel"
+done
+
+for entry in "${MIRRORS[@]}"; do
+  source_rel="${entry%%|*}"
+  target_rel="${entry#*|}"
+  mirror_dir "$source_rel" "$target_rel"
 done
 
 echo "done"

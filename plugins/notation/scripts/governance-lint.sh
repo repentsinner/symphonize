@@ -165,6 +165,18 @@ elif [ -z "$vale_cmd" ]; then
   missing_tool "vale" "prose rules"
 elif [ "${#valefiles[@]}" -eq 0 ]; then
   echo "  skip — no files selected by Git"
+elif grep -qE '^[[:space:]]*Packages[[:space:]]*=' .vale.ini &&
+  ! $vale_cmd sync >/dev/null 2>&1; then
+  # A style listed under Packages exists only once synced, and a missing style
+  # fails every Vale run, governance files included. Install it first; if it
+  # cannot be fetched, apply the same policy as a missing tool.
+  echo "  engine: ${vale_label}"
+  if $require_tools; then
+    echo "::error::vale sync failed: the Packages in .vale.ini could not be installed"
+    errors=$((errors + 1))
+  else
+    echo "  skip — vale sync failed (offline?); prose rules not run, CI still checks them"
+  fi
 else
   echo "  engine: ${vale_label}"
   [ -n "$vale_unpinned" ] && echo "  note — not the pinned ${vale_unpinned}; CI runs the pin"

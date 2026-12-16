@@ -856,6 +856,50 @@ run_lint "$d"
 assert_contains "an exact-version vale on PATH is used directly" "$LINT_OUT" "engine: vale 3.19.0 (PATH)"
 assert_contains "mise is not invoked when PATH already holds the pin" "$(cat "$VALE_OK_LOG")" "--output=line"
 
+echo
+echo "== Vale packages are installed before linting =="
+# An unsynced package fails every Vale run, governance files included, so a
+# .vale.ini that lists Packages has to be synced before the lint, not after.
+SYNC_DIR="$TEST_ROOT/vale-sync"
+mkdir -p "$SYNC_DIR"
+cat > "$SYNC_DIR/vale" <<'EOF'
+#!/bin/sh
+case "$1" in --version) echo "vale version 3.19.0"; exit 0 ;; esac
+printf '%s\n' "$*" >> "$SYNC_LOG"
+if [ "$1" = sync ] && [ -n "${SYNC_FAILS:-}" ]; then exit 2; fi
+exit 0
+EOF
+chmod +x "$SYNC_DIR/vale"
+SYNC_LOG="$TEST_ROOT/vale-sync.log"
+export SYNC_LOG
+saved_lint_path="$LINT_PATH"
+LINT_PATH="$SYNC_DIR:/usr/bin:/bin"
+
+d=$(fixture vale-packages)
+printf 'StylesPath = styles\nPackages = https://example.invalid/Google.zip\n' > "$d/.vale.ini"
+: > "$SYNC_LOG"
+run_lint "$d"
+assert_order "vale sync runs before the lint" "$(cat "$SYNC_LOG")" "sync" "--output=line"
+assert_status "a synced package lints clean" 0
+
+d=$(fixture vale-no-packages)
+: > "$d/.vale.ini"
+: > "$SYNC_LOG"
+run_lint "$d"
+assert_not_contains "vale sync is skipped without Packages" "$(cat "$SYNC_LOG")" "sync"
+
+d=$(fixture vale-sync-fails)
+printf 'StylesPath = styles\nPackages = https://example.invalid/Google.zip\n' > "$d/.vale.ini"
+: > "$SYNC_LOG"
+SYNC_FAILS=1 run_lint "$d"
+assert_contains "a failed sync is reported locally" "$LINT_OUT" "skip — vale sync failed"
+assert_not_contains "a failed sync skips the lint" "$(cat "$SYNC_LOG")" "--output=line"
+assert_status "a failed sync does not fail a local run" 0
+SYNC_FAILS=1 run_lint "$d" --require-tools
+assert_contains "a failed sync is an error in CI" "$LINT_OUT" "::error::vale sync failed"
+
+LINT_PATH="$saved_lint_path"
+
 AWK_DIR="$TEST_ROOT/awk-failure"
 mkdir -p "$AWK_DIR"
 cat > "$AWK_DIR/awk" <<'EOF'

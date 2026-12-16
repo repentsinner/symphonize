@@ -1,2 +1,5 @@
 .symphonize-progress.local.md
 .claude/
+
+# Installed by `vale sync` from the Packages pin in .vale.ini.
+styles/Google/

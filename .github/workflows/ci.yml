@@ -60,6 +60,24 @@ jobs:
       - name: Test the governance lint parser
         run: plugins/notation/scripts/governance-lint.test.sh
 
+      # The House style's regexes and scopes are the behavior under test, so
+      # these tests need the real engine, at the version the governance lint
+      # pins. The pin is read from the script rather than repeated here.
+      - name: Install Vale at the governance-lint pin
+        run: |
+          version="$(sed -n 's/^vale_version="\(.*\)"/\1/p' plugins/notation/scripts/governance-lint.sh)"
+          if [ -z "$version" ]; then
+            echo "::error::no vale_version pin found in governance-lint.sh"
+            exit 1
+          fi
+          curl -sfLo "$RUNNER_TEMP/vale.tar.gz" \
+            "https://github.com/errata-ai/vale/releases/download/v${version}/vale_${version}_Linux_64-bit.tar.gz"
+          tar -xzf "$RUNNER_TEMP/vale.tar.gz" -C "$RUNNER_TEMP" vale
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Test the House prose style
+        run: tools/test-prose-styles.sh
+
       - name: Check the Codex package
         run: |
           python3 tools/build-codex-plugin.py
